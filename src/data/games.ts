@@ -1,5 +1,6 @@
 import { lighthouseLevels } from './lighthouse';
 import { bloxorzLevels } from './bloxorz';
+import { curriculumParams } from './curriculum';
 
 export type GameCategory = 'number' | 'geometry' | 'logic' | 'strategy' | 'classic';
 
@@ -698,8 +699,7 @@ export const levelConfigs: Record<string, Array<{ name: string; params: Record<s
         if (typeof params.prefill === 'number') params.prefill = Math.max(4, params.prefill - extraRanks * 2);
         if (typeof params.timeLimit === 'number' && params.timeLimit > 0) params.timeLimit = Math.max(30, params.timeLimit - extraRanks * 60);
       }
-      void stage;
-      return { name: `${chapterNames[chapter]} · ${stage + 1}`, params };
+      return { name: `${chapterNames[chapter]} · ${stage + 1}`, params: curriculumParams(gameId, chapter, params) };
     }),
   ]));
 
@@ -720,9 +720,9 @@ const math24RankParams: Array<Record<string, number | string | boolean>> = [
   { target: 24, cardCount: 4, maxNum: 13, cards: '1,4,6,10|1,4,7,11|1,5,11,11|1,6,11,13|1,7,13,13', questions: 5, timeLimit: 210 },
   { target: 24, cardCount: 4, maxNum: 13, cards: '2,3,8,13|2,4,7,12|2,4,11,12|3,5,7,13|5,7,10,11', questions: 5, timeLimit: 180 },
   { target: 24, cardCount: 4, maxNum: 13, cards: '6,8,10,11|1,2,7,12|1,2,8,10|1,3,8,10|1,5,5,12', questions: 5, timeLimit: 150 },
-  { target: 24, cardCount: 4, maxNum: 13, cards: '3,3,8,8|4,4,7,7|1,5,5,5|3,3,8,8|4,4,7,7', questions: 5, timeLimit: 120 },
-  { target: 24, cardCount: 4, maxNum: 13, cards: '1,5,5,5|3,3,8,8|4,4,7,7|1,5,5,5|3,3,8,8', questions: 5, timeLimit: 90 },
-  { target: 24, cardCount: 4, maxNum: 13, cards: '3,3,8,8|1,5,5,5|4,4,7,7|3,3,8,8|1,5,5,5', questions: 5, timeLimit: 60 },
+  { target: 24, cardCount: 4, maxNum: 13, cards: '1,3,4,6|1,4,5,6|1,5,5,5|1,6,6,8|1,8,12,12', questions: 5, timeLimit: 180 },
+  { target: 24, cardCount: 4, maxNum: 13, cards: '2,2,11,11|2,2,13,13|2,3,5,12|2,4,10,10|2,5,5,10', questions: 5, timeLimit: 150 },
+  { target: 24, cardCount: 4, maxNum: 13, cards: '2,7,7,10|3,3,7,7|3,3,8,8|4,4,7,7|5,7,7,11', questions: 5, timeLimit: 120 },
 ];
 
 for (let chapter = 0; chapter < math24RankParams.length; chapter++) {

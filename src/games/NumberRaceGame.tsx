@@ -10,7 +10,7 @@ interface Props {
 
 export default function NumberRaceGame({ level, config, onComplete, onFail }: Props) {
   const { setTimeout, clearTimeout } = useGameClock();
-  const { target = 30, maxStep = 3, variant = 0 } = config.params;
+  const { target = 30, maxStep = 3, variant = 0, rank = 1 } = config.params;
   const [current, setCurrent] = useState(0);
   const [currentPlayer, setCurrentPlayer] = useState<'human' | 'ai'>('human');
   const [gameOver, setGameOver] = useState(false);
@@ -26,23 +26,11 @@ export default function NumberRaceGame({ level, config, onComplete, onFail }: Pr
   useEffect(() => {
     if (currentPlayer === 'ai' && !gameOver) {
       const timer = setTimeout(() => {
-        const misere = variant === 1;
-        const winningTarget = misere ? target - 1 : target;
-        const mod = maxStep + 1;
-        let aiMove: number;
-
-        if (current === 0) {
-          aiMove = misere ? 1 : (winningTarget % mod) || Math.floor(Math.random() * maxStep) + 1;
-        } else {
-          const desired = Math.floor((current) / mod) * mod;
-          aiMove = current - desired;
-          if (aiMove <= 0 || aiMove > maxStep) {
-            aiMove = Math.floor(Math.random() * maxStep) + 1;
-          }
-        }
-
-        aiMove = Math.min(aiMove, maxStep, target - current);
-        if (aiMove < 1) aiMove = 1;
+        const remaining = target - current;
+        const winningTake = (remaining - (variant === 1 ? 1 : 0)) % (maxStep + 1);
+        const randomTake = Math.floor(Math.random() * Math.min(maxStep, remaining)) + 1;
+        const aiMove = winningTake > 0 && Math.random() < Math.min(1, rank / 8)
+          ? winningTake : randomTake;
 
         const newCurrent = current + aiMove;
         setCurrent(newCurrent);
@@ -62,7 +50,7 @@ export default function NumberRaceGame({ level, config, onComplete, onFail }: Pr
       }, 800);
       return () => clearTimeout(timer);
     }
-  }, [currentPlayer, gameOver, current, target, maxStep, variant, onComplete, onFail]);
+  }, [currentPlayer, gameOver, current, target, maxStep, variant, rank, onComplete, onFail]);
 
   const handleMove = (step: number) => {
     if (currentPlayer !== 'human' || gameOver || step < 1 || step > maxStep) return;

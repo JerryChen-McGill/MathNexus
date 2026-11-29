@@ -28,13 +28,13 @@ function checkFive(board: (string | null)[], size: number, win: number, player: 
   return false;
 }
 
-function evaluatePos(board: (string | null)[], size: number, pos: number, player: string): number {
+function evaluatePos(board: (string | null)[], size: number, pos: number, player: string, win: number): number {
   const r = Math.floor(pos / size), c = pos % size;
   const dirs = [[0,1],[1,0],[1,1],[1,-1]];
   let score = 0;
   for (const [dr, dc] of dirs) {
     let count = 1, open = 0;
-    for (let step = 1; step <= 4; step++) {
+    for (let step = 1; step < win; step++) {
       const nr = r + dr * step, nc = c + dc * step;
       if (nr < 0 || nr >= size || nc < 0 || nc >= size) break;
       const cell = board[nr * size + nc];
@@ -42,7 +42,7 @@ function evaluatePos(board: (string | null)[], size: number, pos: number, player
       else if (cell === null) { open++; break; }
       else break;
     }
-    for (let step = 1; step <= 4; step++) {
+    for (let step = 1; step < win; step++) {
       const nr = r - dr * step, nc = c - dc * step;
       if (nr < 0 || nr >= size || nc < 0 || nc >= size) break;
       const cell = board[nr * size + nc];
@@ -50,38 +50,46 @@ function evaluatePos(board: (string | null)[], size: number, pos: number, player
       else if (cell === null) { open++; break; }
       else break;
     }
-    if (count >= 5) score += 100000;
-    else if (count === 4 && open >= 1) score += 10000;
-    else if (count === 3 && open >= 2) score += 1000;
-    else if (count === 3 && open >= 1) score += 100;
+    if (count >= win) score += 100000;
+    else if (count === win-1 && open >= 1) score += 10000;
+    else if (count === win-2 && open >= 2) score += 1000;
+    else if (count === win-2 && open >= 1) score += 100;
     else if (count === 2 && open >= 2) score += 50;
   }
   return score;
 }
 
-function getGomokuAIMove(board: (string | null)[], size: number, win: number, _depth: number): number {
-  void _depth;
+function getGomokuAIMove(board: (string | null)[], size: number, win: number, depth: number): number {
   const empty = board.map((c, i) => c === null ? i : -1).filter(i => i !== -1);
   if (empty.length === 0) return -1;
 
+  if (board.every(x=>x===null)) return Math.floor(size/2)*size+Math.floor(size/2);
+  const nearby=empty.filter(i=>board.some((cell,j)=>cell!==null&&Math.abs(Math.floor(i/size)-Math.floor(j/size))<=2&&Math.abs(i%size-j%size)<=2));
+  const candidates=nearby.length?nearby:empty;
+  if(depth<=1)return candidates[Math.floor(candidates.length/2)];
   // Check immediate win
-  for (const i of empty) {
+  for (const i of candidates) {
     const test = [...board]; test[i] = 'O';
     if (checkFive(test, size, win, 'O')) return i;
   }
   // Block immediate loss
-  for (const i of empty) {
+  if(depth>=3)for (const i of candidates) {
     const test = [...board]; test[i] = 'X';
     if (checkFive(test, size, win, 'X')) return i;
   }
 
   // Evaluate positions
-  let bestMove = empty[0];
+  let bestMove = candidates[0];
   let bestScore = -Infinity;
-  for (const i of empty) {
-    const attackScore = evaluatePos(board, size, i, 'O');
-    const defenseScore = evaluatePos(board, size, i, 'X');
-    const score = attackScore * 1.1 + defenseScore;
+  for (const i of candidates) {
+    const attackScore = evaluatePos(board, size, i, 'O',win);
+    const defenseScore = evaluatePos(board, size, i, 'X',win);
+    let score = attackScore * 1.1 + (depth>=5?defenseScore:0) + (depth>=4?Math.max(0,10-Math.abs(Math.floor(i/size)-size/2)-Math.abs(i%size-size/2)):0);
+    if(depth>=9){
+      const after=[...board];after[i]='O';
+      const threats=candidates.filter(j=>j!==i&&after[j]===null).map(j=>evaluatePos(after,size,j,'O',win)).filter(v=>v>=10000).length;
+      score+=threats>=2?50000:threats*4000;
+    }
     if (score > bestScore) {
       bestScore = score;
       bestMove = i;
@@ -92,7 +100,7 @@ function getGomokuAIMove(board: (string | null)[], size: number, win: number, _d
 
 export default function GomokuGame({ level, config, onComplete, onFail }: Props) {
   const { setTimeout, clearTimeout } = useGameClock();
-  const { size = 15, win = 5 } = config.params;
+  const { size = 15, win = 5, depth = 2 } = config.params;
   const [board, setBoard] = useState<(string | null)[]>([]);
   const [currentPlayer, setCurrentPlayer] = useState<'X' | 'O'>('X');
   const [gameOver, setGameOver] = useState(false);
@@ -114,7 +122,7 @@ export default function GomokuGame({ level, config, onComplete, onFail }: Props)
     if (currentPlayer === 'O' && !gameOver) {
       setAiThinking(true);
       const timer = setTimeout(() => {
-        const move = getGomokuAIMove(board, s, w, 2);
+        const move = getGomokuAIMove(board, s, w, Number(depth));
         if (move >= 0) {
           const newBoard = [...board];
           newBoard[move] = 'O';
@@ -135,7 +143,7 @@ export default function GomokuGame({ level, config, onComplete, onFail }: Props)
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [currentPlayer, gameOver, board, s, w, moveCount, onFail]);
+  }, [currentPlayer, gameOver, board, s, w, depth, moveCount, onFail]);
 
   const handleClick = (index: number) => {
     if (board[index] !== null || currentPlayer !== 'X' || gameOver || aiThinking) return;

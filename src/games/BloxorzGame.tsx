@@ -41,6 +41,8 @@ export default function BloxorzGame({ level, config, elapsedTime, onComplete, on
   const block = history[history.length - 1];
   const steps = history.length - 1;
   const target = useMemo(() => solveBloxorz(puzzle)?.length ?? 0, [puzzle]);
+  const extraChallenge=Number(config.params.extraChallenge??0);
+  const moveLimit=extraChallenge>0?target+Math.max(0,3-extraChallenge):Infinity;
   const move = useCallback((direction: Direction) => {
     if (clock.isPaused() || finished.current) return;
     const previous = historyRef.current;
@@ -54,13 +56,14 @@ export default function BloxorzGame({ level, config, elapsedTime, onComplete, on
     const updated = [...previous, next];
     historyRef.current = updated;
     setHistory(updated);
+    if(updated.length-1>moveLimit){finished.current=true;onFail(`本章要求最多 ${moveLimit} 步，请重新规划路线。`);return;}
     if (outcome === 'won') {
       finished.current = true;
       const moves = updated.length - 1;
       const stars = moves <= target ? 3 : moves <= target + 4 ? 2 : 1;
       onComplete(Math.max(100, 1000 + level * 100 - moves * 10 - Math.floor(elapsedTime / 3)), stars);
     }
-  }, [clock, puzzle, level, elapsedTime, onComplete, onFail, target]);
+  }, [clock, puzzle, level, elapsedTime, onComplete, onFail, target, moveLimit]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -81,7 +84,7 @@ export default function BloxorzGame({ level, config, elapsedTime, onComplete, on
   };
   return <section className="bloxorz-game" aria-label="Bloxorz 块推游戏">
     <div className="bloxorz-heading"><span>空间推理 · BLOXORZ</span><h2>翻转之间，找到出口</h2><p>让橙色方块竖直落入绿色终点</p></div>
-    <div className="bloxorz-stats"><span><strong data-testid="bloxorz-steps">{steps}</strong> 步</span><span>最短路线 <strong>{target}</strong> 步</span><span className="bloxorz-pose">{poseNames[block.orientation]}</span></div>
+    <div className="bloxorz-stats"><span><strong data-testid="bloxorz-steps">{steps}</strong> 步</span><span>{Number.isFinite(moveLimit)?'本关上限':'最短路线'} <strong>{Number.isFinite(moveLimit)?moveLimit:target}</strong> 步</span><span className="bloxorz-pose">{poseNames[block.orientation]}</span></div>
     <div className="bloxorz-board" tabIndex={0} role="group" aria-label={`块推棋盘，${position}。方向键或 WASD 翻转。`}
       onPointerDown={e => {
         if (e.button !== 0 || !e.isPrimary || clock.isPaused()) return;

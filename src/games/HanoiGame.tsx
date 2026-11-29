@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 
 interface Props {
   level: number;
-  config: { params: Record<string, number> };
+  config: { params: Record<string, number | string | boolean> };
   onComplete: (score: number, stars: number) => void;
   onFail: (reason: string) => void;
 }
@@ -15,9 +15,10 @@ interface Disk {
 
 export default function HanoiGame({ level, config, onComplete, onFail }: Props) {
   const { setTimeout, setInterval, clearInterval } = useGameClock();
-  const { disks = 4, timeLimit = 0 } = config.params;
+  const disks=Number(config.params.disks??4),timeLimit=Number(config.params.timeLimit??0);
   const d = Number(disks) || 4;
   const optimalMoves = Math.pow(2, d) - 1;
+  const moveLimit=config.params.optimal?optimalMoves+Number(config.params.moveSlack??0):Infinity;
 
   const [towers, setTowers] = useState<Disk[][]>([[], [], []]);
   const [selectedTower, setSelectedTower] = useState<number | null>(null);
@@ -82,6 +83,7 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
         newTowers[towerIdx].push(disk);
         setTowers(newTowers);
         setMoves(prev => prev + 1);
+        if(moves+1>moveLimit){setGameOver(true);onFail(`本关最多 ${moveLimit} 步，请重新规划。`);}
       }
       setSelectedTower(null);
     }
@@ -94,6 +96,7 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
       <div className="flex items-center gap-6 mb-6">
         <div className="text-sm text-[var(--black-6)]">步数: <span className="font-mono-data text-white">{moves}</span></div>
         <div className="text-sm text-[var(--black-6)]">最优: <span className="font-mono-data text-[var(--success)]">{optimalMoves}</span></div>
+        {Number.isFinite(moveLimit)&&<div className="text-sm text-[var(--black-6)]">上限: <span className="font-mono-data">{moveLimit}</span></div>}
         {timeLimit > 0 && <div className="text-sm text-[var(--black-6)]">剩余: <span className="font-mono-data text-[var(--accent)]">{timeLeft}s</span></div>}
       </div>
 

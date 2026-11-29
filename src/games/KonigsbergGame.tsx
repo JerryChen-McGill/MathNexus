@@ -1,163 +1,46 @@
-import { useGameClock } from '@/hooks/use-game-clock';
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
+import { makeGraph } from '@/lib/rankedPuzzles';
 
-interface Props {
-  level: number;
-  config: { params: Record<string, number> };
-  onComplete: (score: number, stars: number) => void;
-  onFail: (reason: string) => void;
-}
+interface Props { level:number; config:{params:Record<string,number>}; onComplete:(score:number,stars:number)=>void; onFail:(reason:string)=>void }
 
-interface Edge {
-  id: number;
-  from: number;
-  to: number;
-  traversed: boolean;
-}
-
-interface Node {
-  id: number;
-  x: number;
-  y: number;
-  label: string;
-}
-
-export default function KonigsbergGame({ level, config, onComplete, onFail }: Props) {
-  const { setTimeout, setInterval, clearInterval } = useGameClock();
-  const { bridges = 7, nodes = 4, timeLimit = 0 } = config.params;
-  const [edges, setEdges] = useState<Edge[]>([]);
-  const [currentNode, setCurrentNode] = useState<number | null>(null);
-  const [timeLeft, setTimeLeft] = useState(timeLimit);
-  const [traversedCount, setTraversedCount] = useState(0);
-  const [message, setMessage] = useState('从任意节点开始，尝试一次性走过所有边');
-
-  const nodeList: Node[] = [
-    { id: 0, x: 50, y: 20, label: 'A' },
-    { id: 1, x: 20, y: 60, label: 'B' },
-    { id: 2, x: 80, y: 60, label: 'C' },
-    { id: 3, x: 50, y: 80, label: 'D' },
-  ];
-
-  useEffect(() => {
-    const b = Number(bridges) || 7;
-    const defaultEdges: Edge[] = [
-      { id: 0, from: 0, to: 1, traversed: false },
-      { id: 1, from: 0, to: 1, traversed: false },
-      { id: 2, from: 0, to: 2, traversed: false },
-      { id: 3, from: 0, to: 2, traversed: false },
-      { id: 4, from: 1, to: 3, traversed: false },
-      { id: 5, from: 2, to: 3, traversed: false },
-      { id: 6, from: 1, to: 2, traversed: false },
-    ];
-    setEdges(defaultEdges.slice(0, b));
-    setCurrentNode(null);
-    setTraversedCount(0);
-    setTimeLeft(timeLimit);
-    setMessage('从任意节点开始，尝试一次性走过所有边（欧拉路径）');
-  }, [level, bridges, timeLimit]);
-
-  useEffect(() => {
-    if (timeLimit <= 0) return;
-    const timer = setInterval(() => {
-      setTimeLeft(prev => { if (prev <= 1) { clearInterval(timer); onFail('时间耗尽'); return 0; } return prev - 1; });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLimit, onFail]);
-
-  const getEdgePath = (edge: Edge) => {
-    const n1 = nodeList[edge.from];
-    const n2 = nodeList[edge.to];
-    return `M ${n1.x} ${n1.y} L ${n2.x} ${n2.y}`;
+export default function KonigsbergGame({level,config,onComplete}:Props){
+  const rank=Math.max(1,Number(config.params.rank??Math.floor((level-1)/5)));
+  const graph=useMemo(()=>{
+    const base=makeGraph(rank,(level-1)%5);
+    const edges=base.edges.map(e=>({from:e.a,to:e.b}));
+    // Graphs alternate between circuits, open trails and impossible trails.
+    if(rank%4===0)edges.push({from:0,to:2},{from:1,to:3});
+    else if(rank%3===0)edges.push({from:0,to:Math.floor(base.n/2)});
+    return {n:base.n,edges};
+  },[rank,level]);
+  const odd=Array.from({length:graph.n},(_,i)=>graph.edges.filter(e=>e.from===i||e.to===i).length%2).reduce((a,b)=>a+b,0);
+  const hasEulerTrail=odd<=2;
+  const [used,setUsed]=useState<boolean[]>(()=>graph.edges.map(()=>false));
+  const [current,setCurrent]=useState<number|null>(null);
+  const [message,setMessage]=useState('选一个节点开始，走完所有桥；每座桥只能走一次。');
+  const points=Array.from({length:graph.n},(_,i)=>({x:150+115*Math.cos(i*Math.PI*2/graph.n),y:150+115*Math.sin(i*Math.PI*2/graph.n)}));
+  const select=(next:number)=>{
+    if(current===null){setCurrent(next);return;}
+    const index=graph.edges.findIndex((e,i)=>!used[i]&&((e.from===current&&e.to===next)||(e.to===current&&e.from===next)));
+    if(index<0){setMessage('两个点之间没有尚未走过的桥。');return;}
+    const updated=used.map((value,i)=>i===index?true:value);
+    setUsed(updated);setCurrent(next);
+    if(updated.every(Boolean))onComplete(600+rank*100,3);
+    else setMessage(`已走 ${updated.filter(Boolean).length} / ${graph.edges.length} 座桥。`);
   };
-
-  const handleNodeClick = (nodeId: number) => {
-    if (currentNode === null) {
-      setCurrentNode(nodeId);
-      setMessage(`从节点 ${nodeList[nodeId].label} 开始`);
-      return;
-    }
-
-    if (currentNode === nodeId) return;
-
-    // Find edge between current and clicked
-    const edgeIndex = edges.findIndex(e =>
-      !e.traversed && ((e.from === currentNode && e.to === nodeId) || (e.from === nodeId && e.to === currentNode))
-    );
-
-    if (edgeIndex === -1) {
-      setMessage('没有可用的边连接这两个节点');
-      return;
-    }
-
-    const newEdges = [...edges];
-    newEdges[edgeIndex] = { ...newEdges[edgeIndex], traversed: true };
-    const newCount = traversedCount + 1;
-    setEdges(newEdges);
-    setCurrentNode(nodeId);
-    setTraversedCount(newCount);
-    setMessage(`走过边 #${edgeIndex + 1}，到达节点 ${nodeList[nodeId].label}`);
-
-    if (newCount >= edges.length) {
-      const score = 500 + (bridges > 7 ? 200 : 0);
-      setTimeout(() => onComplete(score, 3), 300);
-    }
-  };
-
-  const handleGiveUp = () => {
-    onFail('欧拉路径不存在（哥尼斯堡七桥问题的答案）');
-  };
-
-  return (
-    <div className="flex flex-col items-center h-full max-w-lg mx-auto">
-      {timeLimit > 0 && <div className="text-sm text-[var(--black-6)] mb-2">剩余: <span className="font-mono-data text-[var(--accent)]">{timeLeft}s</span></div>}
-      <div className="text-sm text-[var(--black-5)] mb-4 text-center">{message}</div>
-
-      <svg viewBox="0 0 100 100" className="w-72 h-72 sm:w-80 sm:h-80 mb-4">
-        {/* Edges */}
-        {edges.map((edge, i) => (
-          <path
-            key={i}
-            d={getEdgePath(edge)}
-            stroke={edge.traversed ? 'var(--success)' : 'var(--black-4)'}
-            strokeWidth={edge.traversed ? 2 : 1}
-            fill="none"
-            strokeDasharray={edge.traversed ? '' : '4,4'}
-          />
-        ))}
-
-        {/* Nodes */}
-        {nodeList.slice(0, nodes).map(node => (
-          <g key={node.id} role="button" tabIndex={0} aria-label={`前往${node.label}`} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNodeClick(node.id); } }} onClick={() => handleNodeClick(node.id)} className="cursor-pointer">
-            <circle cx={node.x} cy={node.y} r={8} fill="transparent"/>
-            <circle
-              cx={node.x} cy={node.y}
-              r={currentNode === node.id ? 8 : 6}
-              fill={currentNode === node.id ? 'var(--accent)' : 'var(--black-2)'}
-              stroke={currentNode === node.id ? 'var(--accent-glow)' : 'var(--black-4)'}
-              strokeWidth={2}
-            />
-            <text x={node.x} y={node.y + 1} textAnchor="middle" fill={currentNode === node.id ? 'var(--black-2)' : 'var(--white)'} fontSize="6" fontFamily="monospace">
-              {node.label}
-            </text>
-          </g>
-        ))}
-      </svg>
-
-      <div className="flex items-center gap-4 mb-4">
-        <div className="text-sm text-[var(--black-6)]">
-          已走过: <span className="font-mono-data text-[var(--success)]">{traversedCount}</span>/{edges.length}
-        </div>
-      </div>
-
-      <div className="flex gap-3">
-        <button onClick={handleGiveUp} className="px-6 py-2.5 bg-[var(--black-2)] border border-[var(--black-3)] rounded-lg text-[var(--black-5)] hover:text-white transition-all">
-          这是不可能的
-        </button>
-      </div>
-
-      <div className="mt-4 text-xs text-[var(--black-6)] text-center max-w-sm">
-        提示: 欧拉证明，如果超过两个节点有奇数条边相连，则不存在一次性遍历所有边的路径
-      </div>
-    </div>
-  );
+  return <section className="curriculum-game">
+    <h2>一笔走桥</h2><p>{graph.n} 个陆地，{graph.edges.length} 座桥。观察各点连着几座桥，判断能否一笔走完。</p>
+    <p className="text-sm text-[var(--black-6)]">{odd===0?'所有陆地连接偶数座桥，可以从任意点出发并回到起点。':odd===2?'恰有两个陆地连接奇数座桥，可以从其中一个出发、在另一个结束。':`${odd} 个陆地连接奇数座桥，无法一笔走完。`}</p>
+    <svg viewBox="0 0 300 300" className="curriculum-graph" aria-label="桥梁图">
+      {graph.edges.map((edge,i)=>{
+        const a=points[edge.from],b=points[edge.to];
+        const parallel=graph.edges.slice(0,i).filter(e=>(e.from===edge.from&&e.to===edge.to)||(e.from===edge.to&&e.to===edge.from)).length;
+        const offset=parallel*7,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+        return <line key={i} x1={a.x-dy/len*offset} y1={a.y+dx/len*offset} x2={b.x-dy/len*offset} y2={b.y+dx/len*offset} stroke={used[i]?'#22c55e':'#94a3b8'} strokeWidth="3"/>;
+      })}
+      {points.map((point,i)=><g key={i} role="button" tabIndex={0} aria-label={`节点 ${i+1}`} onClick={()=>select(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i);}}} style={{cursor:'pointer'}}><circle cx={point.x} cy={point.y} r="16" fill={current===i?'#fbbf24':'#334155'} stroke="#e2e8f0" strokeWidth="2"/><text x={point.x} y={point.y+5} textAnchor="middle" fill="white" fontSize="15">{i+1}</text></g>)}
+    </svg>
+    {!hasEulerTrail&&<button className="secondary-button" onClick={()=>onComplete(600+rank*100,3)}>确认无法一笔走完</button>}
+    <p role="status">{message}</p>
+  </section>;
 }

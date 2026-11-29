@@ -1,86 +1,27 @@
-import { useGameClock } from '@/hooks/use-game-clock';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
-interface Props {
-  level: number;
-  config: { params: Record<string, number> };
-  onComplete: (score: number, stars: number) => void;
-  onFail: (reason: string) => void;
-}
+interface Props {level:number;config:{params:Record<string,number|string|boolean>};onComplete:(score:number,stars:number)=>void;onFail:(reason:string)=>void}
+const animals=[['鸡',2],['兔',4],['甲虫',6],['蜘蛛',8],['螃蟹',10]] as const;
 
-export default function ChickenRabbitGame({ level, config, onComplete, onFail }: Props) {
-  const { setInterval, clearInterval } = useGameClock();
-  const { heads = 35, legs = 94, timeLimit = 0 } = config.params;
-  const [chicken, setChicken] = useState('');
-  const [rabbit, setRabbit] = useState('');
-  const [timeLeft, setTimeLeft] = useState(timeLimit);
-  const [message, setMessage] = useState('');
-  const [attempts, setAttempts] = useState(0);
-
-  useEffect(() => {
-    setChicken(''); setRabbit('');
-    setTimeLeft(timeLimit); setMessage(''); setAttempts(0);
-  }, [level, timeLimit]);
-
-  useEffect(() => {
-    if (timeLimit <= 0) return;
-    const timer = setInterval(() => {
-      setTimeLeft(prev => { if (prev <= 1) { clearInterval(timer); onFail('时间耗尽'); return 0; } return prev - 1; });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLimit, onFail]);
-
-  const handleSubmit = () => {
-    const c = parseInt(chicken) || 0;
-    const r = parseInt(rabbit) || 0;
-    const newAttempts = attempts + 1;
-    setAttempts(newAttempts);
-
-    if (c + r !== heads) {
-      setMessage(`头数不对，应为 ${heads}`);
-      return;
-    }
-    if (c * 2 + r * 4 !== legs) {
-      setMessage(`脚数不对，应为 ${legs}`);
-      return;
-    }
-
-    const score = 400 + (timeLimit > 0 ? timeLeft * 5 : 0);
-    const stars = newAttempts <= 2 ? 3 : newAttempts <= 4 ? 2 : 1;
-    onComplete(score, stars);
+export default function ChickenRabbitGame({config,onComplete}:Props){
+  const species=Math.min(5,Number(config.params.species??2));
+  const heads=Number(config.params.heads??35),legs=Number(config.params.legs??94);
+  const pairSums=String(config.params.pairSums??'').split(',').filter(Boolean).map(Number);
+  const [answers,setAnswers]=useState<string[]>(()=>Array(species).fill(''));
+  const [message,setMessage]=useState('根据头数、足数和额外线索推理每种动物的数量。');
+  const [attempts,setAttempts]=useState(0);
+  const submit=()=>{
+    const nums=answers.map(Number);setAttempts(x=>x+1);
+    if(answers.some(x=>x.trim()==='')||nums.some(x=>!Number.isSafeInteger(x)||x<0)){setMessage('每种动物都要填写非负整数。');return;}
+    if(nums.reduce((a,b)=>a+b,0)!==heads){setMessage(`头数应为 ${heads}。`);return;}
+    if(nums.reduce((sum,count,i)=>sum+count*animals[i][1],0)!==legs){setMessage(`足数应为 ${legs}。`);return;}
+    if(pairSums.some((sum,i)=>nums[i]+nums[i+1]!==sum)){setMessage('还有一条两种动物数量之和的线索不符。');return;}
+    onComplete(400+species*150,attempts<2?3:attempts<5?2:1);
   };
-
-  return (
-    <div className="flex flex-col items-center h-full max-w-md mx-auto">
-      {timeLimit > 0 && <div className="text-sm text-[var(--black-6)] mb-2">剩余: <span className="font-mono-data text-[var(--accent)]">{timeLeft}s</span></div>}
-
-      <div className="text-center mb-6 p-4 rounded-xl bg-[var(--black-2)] border border-[var(--black-3)]">
-        <p className="text-lg text-white font-medium">今有鸡兔同笼</p>
-        <p className="text-sm text-[var(--black-5)] mt-2">
-          上有 <span className="text-[var(--accent)] font-mono-data">{heads}</span> 头，
-          下有 <span className="text-[var(--accent)] font-mono-data">{legs}</span> 足
-        </p>
-        <p className="text-sm text-[var(--black-6)] mt-1">问鸡兔各几何？</p>
-      </div>
-
-      {message && <div className="text-sm text-[var(--danger)] mb-4">{message}</div>}
-
-      <div className="w-full space-y-4">
-        <div>
-          <label className="text-sm text-[var(--black-6)] mb-1 block">鸡 (2脚)</label>
-          <input type="number" value={chicken} onChange={e => setChicken(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg bg-[var(--black-2)] border border-[var(--black-3)] font-mono-data text-white focus:border-[var(--accent)] focus:outline-none" placeholder="?" />
-        </div>
-        <div>
-          <label className="text-sm text-[var(--black-6)] mb-1 block">兔 (4脚)</label>
-          <input type="number" value={rabbit} onChange={e => setRabbit(e.target.value)}
-            className="w-full px-4 py-3 rounded-lg bg-[var(--black-2)] border border-[var(--black-3)] font-mono-data text-white focus:border-[var(--accent)] focus:outline-none" placeholder="?" />
-        </div>
-      </div>
-
-      <button onClick={handleSubmit} className="mt-6 px-8 py-3 bg-[var(--accent)] rounded-lg text-white font-medium hover:bg-[var(--accent-dark)] transition-all w-full">
-        提交答案
-      </button>
-    </div>
-  );
+  return <section className="curriculum-game"><h2>鸡兔同笼 · 多物种推理</h2>
+    <p>笼中共有 {heads} 个头、{legs} 只足。</p>
+    {pairSums.map((sum,i)=><p key={i}>另知：{animals[i][0]}与{animals[i+1][0]}共有 {sum} 只。</p>)}
+    <div className="curriculum-choices">{animals.slice(0,species).map(([name,feet],i)=><label key={name}>{name}（{feet} 足）<input type="number" min="0" value={answers[i]} onChange={e=>setAnswers(old=>old.map((v,j)=>j===i?e.target.value:v))} aria-label={`${name}的数量`}/></label>)}</div>
+    <button className="primary-button" onClick={submit}>核对数量</button><p role="status">{message}</p>
+  </section>;
 }

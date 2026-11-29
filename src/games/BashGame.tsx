@@ -10,7 +10,7 @@ interface Props {
 
 export default function BashGame({ level, config, onComplete, onFail }: Props) {
   const { setTimeout, clearInterval } = useGameClock();
-  const { total = 21, maxTake = 3 } = config.params;
+  const { total = 21, maxTake = 3, variant = 0, rank = 1 } = config.params;
   const [stones, setStones] = useState(total);
   const [currentPlayer, setCurrentPlayer] = useState<'human' | 'ai'>('human');
   const [take, setTake] = useState(1);
@@ -22,22 +22,22 @@ export default function BashGame({ level, config, onComplete, onFail }: Props) {
     setCurrentPlayer('human');
     setTake(1);
     setGameOver(false);
-    setMessage(`共 ${total} 个石子，每次可取 1-${maxTake} 个，取最后一个者获胜`);
-  }, [level, total, maxTake]);
+    setMessage(`共 ${total} 个石子，每次可取 1-${maxTake} 个，取最后一个者${variant ? '输' : '获胜'}`);
+  }, [level, total, maxTake, variant]);
 
   useEffect(() => {
     if (currentPlayer === 'ai' && !gameOver) {
       const timer = setTimeout(() => {
-        // Optimal: leave multiple of (maxTake+1)
-        const optimal = stones % (maxTake + 1);
-        const aiTake = optimal === 0 ? Math.floor(Math.random() * Math.min(maxTake, stones)) + 1 : optimal;
+        const optimal = (stones - (variant ? 1 : 0)) % (maxTake + 1);
+        const randomTake = Math.floor(Math.random() * Math.min(maxTake, stones)) + 1;
+        const aiTake = optimal > 0 && Math.random() < Math.min(1, rank / 8) ? optimal : randomTake;
         const remaining = stones - aiTake;
         setStones(remaining);
         setMessage(`AI取走了 ${aiTake} 个，剩余 ${remaining} 个`);
 
         if (remaining === 0) {
           setGameOver(true);
-          setTimeout(() => onFail('AI取走了最后一个石子'), 500);
+          setTimeout(() => variant ? onComplete(600, 2) : onFail('AI取走了最后一个石子'), 500);
         } else {
           setCurrentPlayer('human');
           setTake(1);
@@ -45,7 +45,7 @@ export default function BashGame({ level, config, onComplete, onFail }: Props) {
       }, 800);
       return () => clearInterval(timer);
     }
-  }, [currentPlayer, gameOver, stones, maxTake, onFail]);
+  }, [currentPlayer, gameOver, stones, maxTake, variant, rank, onComplete, onFail]);
 
   const handleTake = () => {
     if (currentPlayer !== 'human' || gameOver || take < 1 || take > maxTake || take > stones) return;
@@ -56,7 +56,7 @@ export default function BashGame({ level, config, onComplete, onFail }: Props) {
     if (remaining === 0) {
       setGameOver(true);
       const score = 400 + (total > 50 ? 200 : 0);
-      setTimeout(() => onComplete(score, 3), 500);
+      setTimeout(() => variant ? onFail('你取走了最后一个石子。') : onComplete(score, 3), 500);
     } else {
       setCurrentPlayer('ai');
     }

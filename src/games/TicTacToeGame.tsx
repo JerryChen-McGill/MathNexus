@@ -29,11 +29,31 @@ function checkWinner(board: (string | null)[], size: number, winLen: number): st
   return null;
 }
 
+function evaluateBoard(board: (string | null)[], size: number, winLen: number): number {
+  let score = 0;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+      const endR = r + dr * (winLen - 1), endC = c + dc * (winLen - 1);
+      if (endR < 0 || endR >= size || endC < 0 || endC >= size) continue;
+      let human = 0, computer = 0;
+      for (let k = 0; k < winLen; k++) {
+        const cell = board[(r + dr * k) * size + c + dc * k];
+        if (cell === 'X') human++;
+        if (cell === 'O') computer++;
+      }
+      if (!human) score += 3 ** computer;
+      if (!computer) score -= 3 ** human;
+    }
+  }
+  return score;
+}
+
 function minimax(board: (string | null)[], size: number, winLen: number, depth: number, isMax: boolean, alpha: number, beta: number): number {
   const winner = checkWinner(board, size, winLen);
   if (winner === 'O') return 10 - depth;
   if (winner === 'X') return depth - 10;
-  if (board.every(c => c !== null) || depth === 0) return 0;
+  if (board.every(c => c !== null)) return 0;
+  if (depth === 0) return evaluateBoard(board, size, winLen);
 
   if (isMax) {
     let maxEval = -Infinity;
@@ -68,6 +88,8 @@ function getAIMove(board: (string | null)[], size: number, winLen: number, depth
   let bestMove = -1;
   let bestEval = -Infinity;
 
+  // The first chapter deliberately gives the child a weak opponent.
+  if(depth===0){const options=board.flatMap((cell,i)=>cell===null?[i]:[]);return options[Math.floor(Math.random()*options.length)]??-1;}
   // Try winning move first
   for (let i = 0; i < board.length; i++) {
     if (board[i] === null) {

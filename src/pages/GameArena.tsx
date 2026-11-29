@@ -1,5 +1,6 @@
 import { Navigate, Link, useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { games, levelConfigs } from '@/data/games';
 import { quickRules } from '@/data/programs';
 import { useGameStore } from '@/store/gameStore';
@@ -31,6 +32,8 @@ import NumberPyramidGame from '@/games/NumberPyramidGame';
 import LighthouseGame from '@/games/LighthouseGame';
 import BloxorzGame from '@/games/BloxorzGame';
 import PuzzlePackGame from '@/games/PuzzlePackGame';
+import FoundationGame from '@/games/FoundationGame';
+import RankedPuzzlePackGame from '@/games/RankedPuzzlePackGame';
 import { canPlayLevel } from '@/lib/access';
 import type { CSSProperties } from 'react';
 
@@ -41,6 +44,7 @@ const confettiPieces = Array.from({ length: 52 }, (_, i) => ({
   drift: `${((i * 29) % 180) - 90}px`,
   color: ['#ff5f7e', '#ffb703', '#22c55e', '#38bdf8', '#a78bfa', '#fb7185'][i % 6],
 }));
+const fireworkBursts=Array.from({length:7},(_,i)=>({x:`${12+(i*31)%76}%`,y:`${17+(i*17)%55}%`,delay:`${i*210}ms`}));
 const gameComponents: Record<string, React.FC<any>> = {
 'bloxorz': BloxorzGame,
 'lighthouse': LighthouseGame,
@@ -76,10 +80,11 @@ export default function GameArena() {
   if (!canPlayLevel(level, levelConfigs[gameId].length, unlocked, token)) return <Navigate to={`/program/${gameId}`} replace/>;
   return <GameSession key={`${gameId}:${level}:${attempt}`} gameId={gameId} level={level} onRestart={() => setAttempt(n => n + 1)}/>;
 }
-function GameSession({ gameId, level, onRestart }: { gameId: string; level: number; onRestart: () => void }) {
+export function GameSession({ gameId, level, onRestart }: { gameId: string; level: number; onRestart: () => void }) {
   const game = games.find(g => g.id === gameId)!;
   const config = levelConfigs[gameId][level - 1];
   const GameComponent = gameComponents[gameId];
+  const ActiveGame = GameComponent === PuzzlePackGame ? RankedPuzzlePackGame : GameComponent;
   const [clock] = useState(() => new GameClock());
   const [session] = useState(() => crypto.randomUUID());
   const [elapsed, setElapsed] = useState(0);
@@ -88,6 +93,7 @@ function GameSession({ gameId, level, onRestart }: { gameId: string; level: numb
   const live = useRef(true);
   const [panel, setPanel] = useState<'pause' | 'rules' | null>(null);
   const [showResult, setShowResult] = useState(false);
+  const [warmupComplete, setWarmupComplete] = useState(false);
   const [result, setResult] = useState<{ won: boolean; score: number; stars: number; xp: number; reason?: string } | null>(null);
   const [showHint, setShowHint] = useState(() => !useGameStore.getState().seenHints.includes(gameId));
   const dismissHint = useGameStore(s => s.dismissHint);
@@ -121,7 +127,7 @@ function GameSession({ gameId, level, onRestart }: { gameId: string; level: numb
       const xp = useGameStore.getState().completeLevel(session, gameId, level, score, elapsedRef.current, stars);
       setResult({ won: true, score, stars, xp });
       // The game clock is paused on settlement, so its timers cannot reveal the result dialog.
-      globalThis.setTimeout(() => { if (live.current) setShowResult(true); }, 500);
+      globalThis.setTimeout(() => { if (live.current) setShowResult(true); }, level % 5 === 0 ? 2700 : 500);
     });
   }, [clock, session, gameId, level]);
   const onFail = useCallback((reason: string) => {
@@ -136,11 +142,16 @@ function GameSession({ gameId, level, onRestart }: { gameId: string; level: numb
   }, [clock, session, gameId, level]);
   const frozen = panel !== null || result !== null;
   return <div className="game-screen">
+    {result?.won&&!showResult&&level%5===0&&createPortal(<div className="chapter-fireworks"><h2>🎉 第 {level/5} 小节通关！</h2>{fireworkBursts.flatMap((burst,b)=>Array.from({length:24},(_,i)=><span key={`${b}-${i}`} aria-hidden="true" style={{left:burst.x,top:burst.y,backgroundColor:['#ff477e','#ffb703','#00d4ff','#7c3aed','#3ae374','#ff7a18'][i%6],animationDelay:`${b*210+i*8}ms`,'--firework-angle':`${i*15}deg`,'--firework-distance':`${70+(i%4)*18}px`} as CSSProperties}/>))}</div>,document.body)}
     <header className="game-header"><Link className="icon-button" to={back} aria-label="返回关卡路径"><ArrowLeft size={22}/></Link><div className="game-title"><strong>{game.name}</strong><span>第 {level} 关 · {config.name}</span></div><span className="game-time" aria-label="本局用时">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span><button className="icon-button" onClick={() => changePanel('rules')} aria-label="玩法"><BookOpen size={21}/></button><button className="icon-button" onClick={() => changePanel('pause')} aria-label="暂停"><Pause size={21}/></button></header>
     <div className="session-progress" aria-hidden="true"><span style={{ width: `${level / levelConfigs[gameId].length * 100}%` }}/></div>
     {showHint && <div className="first-hint"><BookOpen size={20}/><p>{quickRules[gameId]}</p><button className="icon-button" onClick={() => setShowHint(false)} aria-label="关闭玩法提示"><X size={18}/></button></div>}
     <main className={`game-content game-${gameId}`} inert={frozen} aria-hidden={frozen || undefined}>
-      <GameClockContext.Provider value={clock}><GameComponent gameId={gameId} level={level} config={config} onComplete={onComplete} onFail={onFail} elapsedTime={elapsed}/></GameClockContext.Provider>
+      {level === 1 && !warmupComplete
+        ? <FoundationGame gameId={gameId} level={level} isWarmup onContinue={() => setWarmupComplete(true)}/>
+        : level <= 5 && level !== 1
+          ? <FoundationGame gameId={gameId} level={level} onComplete={onComplete}/>
+          : <GameClockContext.Provider value={clock}><ActiveGame gameId={gameId} level={level} config={config} onComplete={onComplete} onFail={onFail} elapsedTime={elapsed}/></GameClockContext.Provider>}
     </main>
     <Dialog open={panel !== null && result === null} onOpenChange={open => { if (!open) changePanel(null); }}>
       <DialogContent className="session-dialog"><DialogTitle>{panel === 'rules' ? '怎么玩' : '休息一下，也很好'}</DialogTitle><DialogDescription>{panel === 'rules' ? quickRules[gameId] : '棋盘和时间都在等你，准备好了就继续。'}</DialogDescription><button className="primary-button" onClick={() => changePanel(null)}>继续游戏</button><button className="secondary-button" onClick={onRestart}><RotateCcw size={18}/>重新开始</button><Link className="text-button" to={back}>回到关卡路径</Link></DialogContent>
@@ -150,7 +161,7 @@ function GameSession({ gameId, level, onRestart }: { gameId: string; level: numb
         {result?.won && showResult && <div className="celebration-confetti" aria-hidden="true">{confettiPieces.map((piece, i) => <span key={i} style={{ left: piece.left, animationDelay: piece.delay, animationDuration: piece.duration, backgroundColor: piece.color, '--confetti-drift': piece.drift } as CSSProperties}/>)}</div>}
         {result?.won && <div className="celebration-sparkles" aria-hidden="true"><span>✦</span><span>★</span><span>✧</span><span>✦</span><span>★</span><span>✧</span></div>}
         <span className={`result-symbol ${result?.won ? 'celebrate' : 'retry'}`}>{result?.won ? <Trophy size={42}/> : <RotateCcw size={42}/>}</span>
-        <DialogTitle>{result?.won ? '又一个小小胜利！' : '换个思路，再试一次'}</DialogTitle>
+        <DialogTitle>{result?.won ? level%5===0?`第 ${level/5} 小节通关！`:'又一个小小胜利！' : '换个思路，再试一次'}</DialogTitle>
         <DialogDescription>{result?.won ? config.name : result?.reason}</DialogDescription>
         {result?.won && <><div className="earned-xp"><Sparkles/>+{result.xp} XP</div><p className="result-stars" aria-label={`${result.stars} 颗星`}>{Array.from({ length: 3 }, (_, i) => <span key={i} className={i < result.stars ? 'star-earned' : ''}>★</span>)}</p><p className="result-score">{result.score} 分 · 用时 {elapsed} 秒</p><p className="muted">今日完成 {Math.min(3, rewards.daily[localDate()]?.completed ?? 0)} / 3 局{rewards.daily[localDate()]?.bonusAwarded ? ' · 今日奖励已获得' : ''}</p><p className="muted">记录已保存，可在关卡路径的「我的关卡记录」中查看。</p></>}
         {result?.won && level < levelConfigs[gameId].length ? <button className="primary-button" onClick={() => navigate(`/program/${gameId}/play/${level + 1}`)}>下一关</button> : result?.won ? <Link className="primary-button" to={back}>完成旅程，回到路线</Link> : <button className="primary-button" onClick={onRestart}>再试一次</button>}

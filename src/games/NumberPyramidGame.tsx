@@ -9,36 +9,16 @@ interface Props {
   elapsedTime: number;
 }
 
-function generatePyramid(rows: number): { bottom: number[]; target: number } {
-  // Generate from top to bottom, then reveal only bottom
-  const pyramid: number[][] = [];
-  const top = Math.floor(Math.random() * 20) + 5;
-  pyramid[0] = [top];
-
-  for (let r = 1; r < rows; r++) {
-    pyramid[r] = [];
-    for (let c = 0; c <= r; c++) {
-      const parent1 = c < r ? pyramid[r - 1][c] : pyramid[r - 1][c - 1];
-      const parent2 = c > 0 ? pyramid[r - 1][c - 1] : pyramid[r - 1][c];
-      const diff = Math.floor(Math.random() * 15) - 7;
-      pyramid[r].push((parent1 + parent2) / 2 + diff);
-    }
-  }
-
-  // Round all values
-  for (let r = 0; r < rows; r++) {
-    pyramid[r] = pyramid[r].map(v => Math.round(v));
-  }
-
-  const bottom = pyramid[rows - 1];
+function generatePyramid(rows: number, maxValue: number): { bottom: number[]; target: number } {
+  const bottom = Array.from({length:rows},()=>1+Math.floor(Math.random()*maxValue));
   let values = [...bottom];
-  while (values.length > 1) values = values.slice(0, -1).map((value, i) => Math.round((value + values[i + 1]) / 2));
+  while (values.length > 1) values = values.slice(0, -1).map((value, i) => value + values[i + 1]);
   return { bottom, target: values[0] };
 }
 
 export default function NumberPyramidGame({ level, config, onComplete, onFail }: Props) {
   const { setInterval, clearInterval } = useGameClock();
-  const { size = 5, timeLimit = 0 } = config.params;
+  const { size = 5, maxValue = 10, timeLimit = 0 } = config.params;
   const rows = Math.min(Number(size) || 5, 8);
   const [bottom, setBottom] = useState<number[]>([]);
   const [target, setTarget] = useState(0);
@@ -48,14 +28,14 @@ export default function NumberPyramidGame({ level, config, onComplete, onFail }:
   const [attempts, setAttempts] = useState(0);
 
   useEffect(() => {
-    const { bottom: b, target: t } = generatePyramid(rows);
+    const { bottom: b, target: t } = generatePyramid(rows, maxValue);
     setBottom(b);
     setTarget(t);
     setUserAnswer('');
     setTimeLeft(timeLimit);
     setMessage('根据底层数字，推断出顶层的数字');
     setAttempts(0);
-  }, [level, rows, timeLimit]);
+  }, [level, rows, maxValue, timeLimit]);
 
   useEffect(() => {
     if (timeLimit <= 0) return;
@@ -91,7 +71,7 @@ export default function NumberPyramidGame({ level, config, onComplete, onFail }:
     for (let c = 0; c <= r; c++) {
       const left = currentRow[c];
       const right = currentRow[c + 1];
-      nextRow.push(Math.round((left + right) / 2));
+      nextRow.push(left + right);
     }
     pyramidRows.push(nextRow);
     currentRow = nextRow;
@@ -111,11 +91,11 @@ export default function NumberPyramidGame({ level, config, onComplete, onFail }:
         </div>
 
         {/* Middle rows (computed) */}
-        {pyramidRows.slice(1).reverse().map((row, ri) => (
+        {pyramidRows.slice(1, -1).reverse().map((row, ri) => (
           <div key={ri} className="flex gap-2">
             {row.map((num, ci) => (
               <div key={ci} className="w-12 h-10 rounded-lg bg-[var(--black-2)] border border-[var(--black-3)] flex items-center justify-center">
-                <span className="font-mono-data text-sm text-[var(--black-5)]">{num}</span>
+                <span className="font-mono-data text-sm text-[var(--black-5)]">{ri === pyramidRows.length - 3 && rows <= 3 ? num : '?'}</span>
               </div>
             ))}
           </div>
@@ -146,7 +126,7 @@ export default function NumberPyramidGame({ level, config, onComplete, onFail }:
       </div>
 
       <div className="mt-4 text-xs text-[var(--black-6)]">
-        每一层的数字 = 下层相邻两数的平均值（取整）
+        每一层的数字 = 下层相邻两数的和
       </div>
     </div>
   );

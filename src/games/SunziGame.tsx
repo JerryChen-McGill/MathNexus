@@ -1,5 +1,6 @@
 import { useGameClock } from '@/hooks/use-game-clock';
 import { useState, useEffect } from 'react';
+import { seedRandom } from '@/lib/rankedPuzzles';
 
 interface Props {
   level: number;
@@ -10,7 +11,13 @@ interface Props {
 
 export default function SunziGame({ level, config, onComplete, onFail }: Props) {
   const { setInterval, clearInterval } = useGameClock();
-  const { mod3 = 2, mod5 = 3, mod7 = 2, mod11 = 0, timeLimit = 0 } = config.params;
+  const { timeLimit = 0 } = config.params;
+  const rank = Number(config.params.rank ?? 1);
+  const modulusCount = Math.max(2, Math.min(7, Number(config.params.modulusCount ?? 3)));
+  const moduli = [3,5,7,11,13,17,19,23].slice(Number(config.params.modOffset??0),Number(config.params.modOffset??0)+modulusCount);
+  const product = moduli.reduce((a,b)=>a*b,1);
+  const random = seedRandom(rank*101 + level*37);
+  const target = 1+Math.floor(random()*(product-1));
   const [answer, setAnswer] = useState('');
   const [timeLeft, setTimeLeft] = useState(timeLimit);
   const [message, setMessage] = useState('');
@@ -28,16 +35,11 @@ export default function SunziGame({ level, config, onComplete, onFail }: Props) 
     return () => clearInterval(timer);
   }, [timeLimit, onFail]);
 
-  const mods = [
-    { mod: 3, rem: mod3 },
-    { mod: 5, rem: mod5 },
-    { mod: 7, rem: mod7 },
-    ...(mod11 > 0 ? [{ mod: 11, rem: mod11 }] : []),
-  ];
+  const mods = moduli.map(mod=>({mod,rem:target%mod}));
 
   const handleSubmit = () => {
-    const ans = parseInt(answer);
-    if (isNaN(ans) || ans < 1) { setMessage('请输入正整数'); return; }
+    const ans = Number(answer);
+    if (!Number.isSafeInteger(ans) || ans < 1) { setMessage('请输入正整数'); return; }
 
     const newAttempts = attempts + 1;
     setAttempts(newAttempts);
@@ -48,6 +50,7 @@ export default function SunziGame({ level, config, onComplete, onFail }: Props) 
         return;
       }
     }
+    if (ans !== target) { setMessage('余数都对了；再找满足条件的最小正整数。'); return; }
 
     const score = 500 + (mods.length > 3 ? 200 : 0) + (timeLimit > 0 ? timeLeft * 5 : 0);
     const stars = newAttempts <= 2 ? 3 : newAttempts <= 5 ? 2 : 1;
@@ -62,7 +65,7 @@ export default function SunziGame({ level, config, onComplete, onFail }: Props) 
         <p className="text-lg text-white font-medium mb-2">今有物不知其数</p>
         {mods.map(({ mod, rem }, i) => (
           <p key={i} className="text-sm text-[var(--black-5)]">
-            <span className="text-[var(--accent)]">{mod}</span>三数之剩<span className="text-[var(--accent)]">{rem}</span>
+            除以 <span className="text-[var(--accent)]">{mod}</span> 余 <span className="text-[var(--accent)]">{rem}</span>
             {i < mods.length - 1 && '，'}
           </p>
         ))}

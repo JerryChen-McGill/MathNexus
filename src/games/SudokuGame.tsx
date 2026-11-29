@@ -82,6 +82,15 @@ function generateSudoku(size: number, prefill: number): { puzzle: number[][]; so
   return { puzzle, solution };
 }
 
+function validSudoku(grid:number[][],size:number):boolean {
+  const expected=Array.from({length:size},(_,i)=>i+1).join(',');
+  const same=(items:number[])=>[...items].sort((a,b)=>a-b).join(',')===expected;
+  for(let r=0;r<size;r++)if(!same(grid[r])||!same(grid.map(row=>row[r])))return false;
+  const h=size===9?3:size===6||size===4?2:1,w=size/h;
+  for(let r=0;r<size;r+=h)for(let c=0;c<size;c+=w){const box=[];for(let dr=0;dr<h;dr++)for(let dc=0;dc<w;dc++)box.push(grid[r+dr][c+dc]);if(!same(box))return false;}
+  return true;
+}
+
 export default function SudokuGame({ level, config, onComplete, onFail, elapsedTime }: SudokuGameProps) {
   const { setTimeout, isPaused } = useGameClock();
   const size = Number(config.params.size || 9);
@@ -89,7 +98,7 @@ export default function SudokuGame({ level, config, onComplete, onFail, elapsedT
   const timeLimit = Number(config.params.timeLimit || 0);
 
   const [, setPuzzle] = useState<number[][]>([]);
-  const [solution, setSolution] = useState<number[][]>([]);
+  const [, setSolution] = useState<number[][]>([]);
   const [userGrid, setUserGrid] = useState<number[][]>([]);
   const [fixedCells, setFixedCells] = useState<boolean[][]>([]);
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
@@ -129,11 +138,15 @@ export default function SudokuGame({ level, config, onComplete, onFail, elapsedT
     newGrid[row][col] = num;
     setUserGrid(newGrid);
 
-    if (num !== 0 && num !== solution[row][col]) {
+    const rowConflict=newGrid[row].filter(x=>x===num).length>1;
+    const colConflict=newGrid.filter(r=>r[col]===num).length>1;
+    const h=size===9?3:size===6||size===4?2:1,w=size/h;
+    let boxCount=0;for(let r=Math.floor(row/h)*h;r<Math.floor(row/h)*h+h;r++)for(let c=Math.floor(col/w)*w;c<Math.floor(col/w)*w+w;c++)if(newGrid[r][c]===num)boxCount++;
+    if (num !== 0 && (rowConflict||colConflict||boxCount>1)) {
       setErrors(prev => prev + 1);
     }
 
-    const isFull = newGrid.every((r, i) => r.every((cell, j) => cell === solution[i][j]));
+    const isFull = newGrid.every(r=>r.every(cell=>cell!==0))&&validSudoku(newGrid,size);
     if (isFull) {
       setIsComplete(true);
       const baseScore = 1000;
@@ -143,7 +156,7 @@ export default function SudokuGame({ level, config, onComplete, onFail, elapsedT
       const stars = errors === 0 ? 3 : errors <= 3 ? 2 : 1;
       setTimeout(() => onComplete(totalScore, stars), 300);
     }
-  }, [selectedCell, isComplete, fixedCells, userGrid, solution, errors, timeLimit, elapsedTime, onComplete]);
+  }, [selectedCell, isComplete, fixedCells, userGrid, errors, timeLimit, elapsedTime, onComplete, size]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -194,7 +207,8 @@ export default function SudokuGame({ level, config, onComplete, onFail, elapsedT
           row.map((cell, ci) => {
             const isFixed = fixedCells[ri]?.[ci];
             const isSelected = selectedCell?.[0] === ri && selectedCell?.[1] === ci;
-            const isError = cell !== 0 && cell !== solution[ri]?.[ci];
+            const boxH=size===9?3:size===6||size===4?2:1,boxW=size/boxH;
+            const isError = cell !== 0 && (row.filter(x=>x===cell).length>1 || userGrid.filter(r=>r[ci]===cell).length>1 || userGrid.slice(Math.floor(ri/boxH)*boxH,Math.floor(ri/boxH)*boxH+boxH).flatMap(r=>r.slice(Math.floor(ci/boxW)*boxW,Math.floor(ci/boxW)*boxW+boxW)).filter(x=>x===cell).length>1);
 
             return (
               <button
