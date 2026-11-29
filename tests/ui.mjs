@@ -80,6 +80,8 @@ try {
   assert.match(page.url(), /program\/sudoku$/);
   await page.screenshot({ path: `${output}/program-desktop.png`, fullPage: true });
   await page.getByRole('link', { name: '开始冒险', exact: true }).click();
+  await page.getByRole('button', { name: '▲', exact: true }).click();
+  await page.getByRole('button', { name: '开始游戏', exact: true }).click();
   await page.locator('.sudoku-board').waitFor();
   assert.match(page.url(), /play\/1$/);
   const blank = page.locator('.sudoku-board button').filter({ hasText: /^$/ }).first();
@@ -98,12 +100,19 @@ try {
   await page.getByRole('textbox', { name: '搜索 program' }).fill('七巧板');
   await page.locator('.program-option').click();
   await page.getByRole('link', { name: '开始冒险', exact: true }).click();
-  for (let n = 0; n < 7; n++) await page.getByRole('button', { name: /^放置/ }).nth(n).click();
+  await page.getByRole('button', { name: '▲', exact: true }).click();
+  await page.getByRole('button', { name: '开始游戏', exact: true }).click();
+  const tangramTargets = page.locator('.tangram-targets button');
+  const tangramTargetCount = await tangramTargets.count();
+  for (let n = 0; n < tangramTargetCount; n++) {
+    await page.locator('.tangram-palette > div button[aria-label^="选择"]:not([disabled])').first().click();
+    await tangramTargets.nth(n).click();
+  }
   await page.getByRole('heading', { name: '又一个小小胜利！' }).waitFor();
   assert.equal(await page.locator('.earned-xp').innerText(), '+20 XP');
   await page.getByRole('button', { name: '下一关', exact: true }).click();
   assert.match(page.url(), /tangram\/play\/2$/);
-  assert.match(await page.locator('.game-tangram').innerText(), /进度: 0 \/ 7/);
+  assert.equal(await page.locator('.tangram-targets button').count(), 2);
   await page.getByRole('button', { name: '暂停', exact: true }).click();
   const timer = await page.locator('.game-tangram').innerText();
   await page.waitForTimeout(1200); assert.equal(await page.locator('.game-tangram').innerText(), timer);
@@ -121,31 +130,33 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByText('管理员权限已开启 · 全部关卡可玩', { exact: true }).waitFor();
     await goto('/program/lighthouse/play/10');
-    await page.getByRole('group', { name: '11乘11灯塔棋盘' }).waitFor();
+    await page.locator('.lighthouse-board').waitFor();
   }
-  await page.getByTestId('cell-0-0').click();
-  await page.getByTestId('cell-0-1').click();
+  await page.getByTestId('cell-0-2').click();
+  await page.getByTestId('cell-1-2').click();
   await page.getByText('有灯塔互相照射，请调整位置。', { exact: true }).waitFor();
   await page.getByRole('button', { name: '撤销', exact: true }).click();
-  assert.match(await page.getByTestId('cell-0-1').getAttribute('aria-label'), /空格/);
+  assert.match(await page.getByTestId('cell-1-2').getAttribute('aria-label'), /空格/);
   await page.getByRole('button', { name: '重做', exact: true }).click();
   await page.getByText('有灯塔互相照射，请调整位置。', { exact: true }).waitFor();
   await page.getByRole('button', { name: '重置', exact: true }).click();
   await page.getByRole('button', { name: '禁放标记', exact: true }).click();
-  await page.getByTestId('cell-0-0').click();
-  assert.match(await page.getByTestId('cell-0-0').getAttribute('aria-label'), /禁放标记/);
-  await page.getByTestId('cell-0-0').click({ button: 'right' });
-  assert.match(await page.getByTestId('cell-0-0').getAttribute('aria-label'), /空格/);
+  await page.getByTestId('cell-0-2').click();
+  assert.match(await page.getByTestId('cell-0-2').getAttribute('aria-label'), /禁放标记/);
+  await page.getByTestId('cell-0-2').click({ button: 'right' });
+  assert.match(await page.getByTestId('cell-0-2').getAttribute('aria-label'), /空格/);
   await goto('/profile');
   await page.getByRole('button', { name: '清除令牌', exact: true }).click();
   await goto('/program/lighthouse/play/10');
   await page.getByRole('heading', { name: '下一小步，就从这里开始' }).waitFor();
   assert.match(page.url(), /program\/lighthouse$/);
   await goto('/program/lighthouse/play/1');
+  await page.getByRole('button', { name: '💡', exact: true }).click();
+  await page.getByRole('button', { name: '开始游戏', exact: true }).click();
   await page.getByTestId('cell-1-0').click();
   await page.getByRole('heading', { name: '又一个小小胜利！' }).waitFor();
   await page.getByRole('button', { name: '下一关', exact: true }).click();
-  await page.getByText('第 2 关 · 小试牛刀', { exact: true }).waitFor();
+  await page.getByText(/^第 2 关 · /).waitFor();
   console.log('Four developer tokens, persistence, revocation and lighthouse interactions passed');
 
   // Representative UI at every required viewport, using a fresh program.
@@ -197,6 +208,8 @@ try {
   await page.getByRole('button', { name: '继续游戏', exact: true }).click();
   await page.setViewportSize({ width: 844, height: 390 }); await overflow('phone-landscape');
   await goto('/program/tic-tac-toe/play/1');
+  await page.getByRole('button', { name: '●', exact: true }).click();
+  await page.getByRole('button', { name: '开始游戏', exact: true }).click();
   await page.locator('.game-content .grid button').first().click();
   await page.getByRole('button', { name: '暂停', exact: true }).click();
   const aiBoard = await page.locator('.game-content .grid').innerText();
@@ -209,14 +222,19 @@ try {
   await goto('/program/sudoku');
   await page.screenshot({ path: `${output}/program-dark.png`, fullPage: true });
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-  await page.clock.install();
-  await goto('/program/chicken-rabbit/play/2');
-  await page.getByRole('button', { name: '提交答案', exact: true }).waitFor();
-  await page.clock.runFor(181000);
+  await goto('/program/bloxorz/play/1');
+  await page.locator('.game-content .curriculum-choices button').nth(1).click();
+  await page.getByText('答对了！热身完成，接下来开始真正的游戏。', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '开始游戏', exact: true }).click();
+  await page.locator('.bloxorz-board').waitFor();
+  await page.keyboard.press('ArrowUp');
   await page.getByRole('heading', { name: '换个思路，再试一次' }).waitFor();
   await page.getByRole('button', { name: '再试一次', exact: true }).click();
-  await page.getByRole('button', { name: '提交答案', exact: true }).waitFor();
-  assert.match(page.url(), /chicken-rabbit\/play\/2$/);
+  await page.locator('.game-content .curriculum-choices button').nth(1).click();
+  await page.getByText('答对了！热身完成，接下来开始真正的游戏。', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '开始游戏', exact: true }).click();
+  await page.locator('.bloxorz-board').waitFor();
+  assert.match(page.url(), /bloxorz\/play\/1$/);
   assert.deepEqual(errors, []);
   await writeFile(`${output}/ui-results.json`, JSON.stringify({ passed: true, gameViewportChecks: ids.length * 2 * 5, errors }, null, 2));
   console.log('Touch flagging, local scrolling, orientation, AI pause, runtime errors: passed');
