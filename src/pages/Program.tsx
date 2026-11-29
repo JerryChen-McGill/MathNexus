@@ -16,6 +16,7 @@ function ProgramPath({ gameId }: { gameId: string }) {
   const game = games.find(g => g.id === gameId)!;
   const levels = levelConfigs[gameId];
   const progress = useGameStore(s => s.gameProgress[gameId]);
+  const badges = useGameStore(s => s.rewards.badges);
   const admin = useGameStore(s => isAdminToken(s.userToken));
   const selectProgram = useGameStore(s => s.selectProgram);
   const current = progress.highestLevel;
@@ -39,19 +40,21 @@ function ProgramPath({ gameId }: { gameId: string }) {
         {Array.from({ length: Math.ceil(levels.length / 5) }, (_, i) => i + 1).map(ch => <section className="chapter" key={ch}>
           <button className="chapter-title" aria-expanded={chapter === ch} onClick={() => setChapter(chapter === ch ? 0 : ch)}>
             <span><small>第 {ch} 章</small><strong>{chapterNames[ch - 1]}</strong></span>
-            {hasBadge(progress.levels, ch, levels.length) ? <Trophy size={22}/> : <ChevronDown className={chapter === ch ? 'rotate-180' : ''} size={22}/>}
+            {badges.includes(`${gameId}:${ch}`) ? <Trophy size={22}/> : <ChevronDown className={chapter === ch ? 'rotate-180' : ''} size={22}/>}
           </button>
           {chapter === ch && <div className="level-path">
             {levels.slice((ch - 1) * 5, ch * 5).map((config, i) => {
               const n = (ch - 1) * 5 + i + 1;
               const done = progress.levels[`level-${n}`]?.completed;
-              const unlocked = admin || n <= current;
+              const unlocked = admin || n <= current || n <= progress.unlockedThrough;
+              const skipChallenge = !admin && n === (ch - 1) * 5 + 1 && n > progress.unlockedThrough && n > current;
               const active = n === current && !complete;
               return <div className={`path-stop stop-${i} ${active ? 'current-stop' : ''}`} key={n}>
                 {active && <span className="start-bubble">从这里继续</span>}
-                {unlocked ? <Link ref={active ? currentNode : undefined} className={`level-node ${done ? 'done' : 'active'}`} to={`/program/${gameId}/play/${n}`} aria-label={`第${n}关 ${config.name}${done ? '，重玩' : '，开始'}`} aria-current={active ? 'step' : undefined}>{done ? <Check size={30}/> : <Flag size={28}/>}</Link>
+                {skipChallenge ? <Link className="level-node skip-node" to={`/program/${gameId}/play/${n}?skipTo=${Math.min(ch * 5, levels.length)}`} aria-label={`跳级考核：${chapterNames[ch - 1]}`}><Sparkles size={25}/><span>跳级</span></Link>
+                  : unlocked ? <Link ref={active ? currentNode : undefined} className={`level-node ${done ? 'done' : 'active'}`} to={`/program/${gameId}/play/${n}`} aria-label={`第${n}关 ${config.name}${done ? '，重玩' : '，开始'}`} aria-current={active ? 'step' : undefined}>{done ? <Check size={30}/> : <Flag size={28}/>}</Link>
                   : <button className="level-node locked" disabled aria-label={`第${n}关 ${config.name}，完成上一关后解锁`}><Lock size={24}/></button>}
-                <span className="node-label">{n}. {config.name}</span>
+                <span className="node-label">{skipChallenge ? `${chapterNames[ch - 1]} · 跳级考核` : `${n}. ${config.name}`}</span>
               </div>;
             })}
             <div className="chapter-finish"><Trophy size={30}/><span>每一步，都值得庆祝</span></div>
@@ -69,7 +72,4 @@ function ProgramPath({ gameId }: { gameId: string }) {
       </aside>
     </div>
   </main>;
-}
-function hasBadge(levels: Record<string, { completed: boolean }>, chapter: number, count: number) {
-  return Array.from({ length: Math.min(5, count - (chapter - 1) * 5) }, (_, i) => (chapter - 1) * 5 + i + 1).every(n => levels[`level-${n}`]?.completed);
 }

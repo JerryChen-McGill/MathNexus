@@ -5,7 +5,7 @@ export interface LevelProgress {
   stars: number;
   attempts: number;
 }
-export interface GameProgress { highestLevel: number; levels: Record<string, LevelProgress> }
+export interface GameProgress { highestLevel: number; unlockedThrough: number; levels: Record<string, LevelProgress> }
 export interface DailyProgress { completed: number; bonusAwarded: boolean }
 export interface Rewards {
   xp: number;
@@ -33,7 +33,9 @@ export function normalizeProgress(saved: Record<string, GameProgress> = {}, coun
     }));
     let highestLevel = 1;
     while (highestLevel < count && levels[`level-${highestLevel}`]?.completed) highestLevel++;
-    return [id, { highestLevel, levels }];
+    const savedUnlock = Number(saved[id]?.unlockedThrough);
+    const unlockedThrough = Math.max(highestLevel, Number.isInteger(savedUnlock) ? Math.min(count, savedUnlock) : 1);
+    return [id, { highestLevel, unlockedThrough, levels }];
   }));
 }
 export function chapterBadges(progress: Record<string, GameProgress>, counts: Record<string, number>): string[] {
