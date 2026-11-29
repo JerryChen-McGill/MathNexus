@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lightbulb, X, Undo2, Redo2, Eye, EyeOff, RotateCcw } from 'lucide-react';
-import { lighthouseLevels } from '@/data/lighthouse';
+import { lighthouseVariant } from '@/data/lighthouse';
 import { inspectLighthouse } from '@/lib/lighthouse';
 import type { LighthouseMark } from '@/lib/lighthouse';
 import { useGameClock } from '@/hooks/use-game-clock';
@@ -9,7 +9,7 @@ import './LighthouseGame.css';
 interface Props { level: number; config: { params: Record<string, number | string | boolean> }; elapsedTime: number; onComplete: (score: number, stars: number) => void }
 export default function LighthouseGame({ level, config, elapsedTime, onComplete }: Props) {
   const puzzleIndex = Number(config.params.puzzleIndex ?? level - 1);
-  const puzzle = lighthouseLevels[Math.min(Math.max(0, puzzleIndex), lighthouseLevels.length - 1)];
+  const puzzle = lighthouseVariant(puzzleIndex, Number(config.params.stage ?? (level - 1) % 5));
   const size = puzzle.rows.length;
   const [history, setHistory] = useState<LighthouseMark[][]>(() => [Array(size * size).fill(null)]);
   const [cursor, setCursor] = useState(0);

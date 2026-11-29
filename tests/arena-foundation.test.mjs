@@ -6,23 +6,30 @@ import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 import { foundationIds } from '../src/data/foundation.ts';
 
-test('preschool levels 1–5 render the foundation game, including 24 point target 3', async () => {
+test('the first level introduces the game and the next four levels change their math task', async () => {
   const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
   try {
     const { GameSession } = await vite.ssrLoadModule('/src/pages/GameArena.tsx');
+    const targets = [];
     for (let level = 1; level <= 5; level++) {
       const markup = renderToStaticMarkup(React.createElement(MemoryRouter, {
         initialEntries: [`/program/math24/play/${level}`],
       }, React.createElement(GameSession, { gameId: 'math24', level, onRestart: () => {} })));
-      assert.match(markup, /合在一起，一共有几个？/, `level ${level}`);
-      assert.match(markup, /●  \+  ● ●/, `level ${level}`);
-      assert.doesNotMatch(markup, /先选一个数字，再选运算符/, `level ${level}`);
+      if (level === 1) {
+        assert.match(markup, /启蒙练习/, `level ${level}`);
+        assert.match(markup, /foundation-visual/, `level ${level}`);
+      } else {
+        assert.match(markup, /合成 [3-7]/, `level ${level}`);
+        const target = markup.match(/合成 ([3-7])/)[1];
+        targets.push(target);
+      }
     }
-    for (const gameId of foundationIds) for (const level of [1, 5]) {
+    assert.equal(new Set(targets).size, 4);
+    for (const gameId of foundationIds) {
       const markup = renderToStaticMarkup(React.createElement(MemoryRouter, null,
-        React.createElement(GameSession, { gameId, level, onRestart: () => {} })));
-      assert.match(markup, /启蒙练习/, `${gameId} level ${level}`);
-      assert.match(markup, /foundation-visual/, `${gameId} level ${level}`);
+        React.createElement(GameSession, { gameId, level: 1, onRestart: () => {} })));
+      assert.match(markup, /启蒙练习/, `${gameId} level 1`);
+      assert.match(markup, /foundation-visual/, `${gameId} level 1`);
     }
   } finally {
     await vite.close();

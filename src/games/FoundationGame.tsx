@@ -7,10 +7,15 @@ export default function FoundationGame({ gameId, level, onComplete, onContinue, 
   const [done, setDone] = useState(false);
 
   return (
-    <section className="curriculum-game">
+    <section className={`curriculum-game ${gameId === 'lighthouse' ? 'lighthouse-foundation' : ''}`}>
       <p className="eyebrow">启蒙练习 · 慢慢观察</p>
       <h2>{task.prompt}</h2>
-      <div className="foundation-visual">{task.visual}</div>
+      {gameId === 'lighthouse'
+        ? <div className="foundation-visual lighthouse-foundation-board" aria-label={task.visual}>
+            <span className="foundation-lighthouse-cell">□</span>
+            <span className="foundation-lighthouse-label">选择这格应该放什么</span>
+          </div>
+        : <div className="foundation-visual">{task.visual}</div>}
       <div className="curriculum-choices">
         {task.options.map(option => (
           <button

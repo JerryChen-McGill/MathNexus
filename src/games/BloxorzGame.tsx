@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Undo2 } from 'lucide-react';
-import { bloxorzLevels } from '@/data/bloxorz';
+import { bloxorzVariant } from '@/data/bloxorz';
 import { inspectBlock, rollBlock, solveBloxorz } from '@/lib/bloxorz';
 import type { BlockPose, Direction } from '@/lib/bloxorz';
 import { useGameClock } from '@/hooks/use-game-clock';
@@ -31,7 +31,7 @@ function Cuboid({ col, row, width = 1, depth = 1, height, kind }: { col: number;
 interface Props { level: number; config: { params: Record<string, number | string | boolean> }; elapsedTime: number; onComplete: (score: number, stars: number) => void; onFail: (reason: string) => void }
 export default function BloxorzGame({ level, config, elapsedTime, onComplete, onFail }: Props) {
   const puzzleIndex = Number(config.params.puzzleIndex ?? level - 1);
-  const puzzle = bloxorzLevels[Math.min(Math.max(0, puzzleIndex), bloxorzLevels.length - 1)];
+  const puzzle = bloxorzVariant(puzzleIndex, Number(config.params.stage ?? (level - 1) % 5));
   const start: BlockPose = { row: puzzle.start[0], col: puzzle.start[1], orientation: 'standing' };
   const [history, setHistory] = useState<BlockPose[]>([start]);
   const historyRef = useRef(history);

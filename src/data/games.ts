@@ -699,7 +699,23 @@ export const levelConfigs: Record<string, Array<{ name: string; params: Record<s
         if (typeof params.prefill === 'number') params.prefill = Math.max(4, params.prefill - extraRanks * 2);
         if (typeof params.timeLimit === 'number' && params.timeLimit > 0) params.timeLimit = Math.max(30, params.timeLimit - extraRanks * 60);
       }
-      return { name: `${chapterNames[chapter]} · ${stage + 1}`, params: curriculumParams(gameId, chapter, params) };
+      const taskParams = curriculumParams(gameId, chapter, params);
+      if (gameId === 'number-race' || gameId === 'bash-game' || gameId === 'pinecone-battle') {
+        const field = gameId === 'number-race' ? 'target' : 'total';
+        taskParams[field] = Number(taskParams[field] ?? 0) + stage;
+      }
+      if (gameId === 'hundred-chicken') {
+        taskParams.total = Number(taskParams.total ?? 100) + stage * 3;
+        taskParams.money = Number(taskParams.money ?? 100) + stage * Number(taskParams.chick3 ?? 1);
+      }
+      if (gameId === 'chicken-rabbit') {
+        const species = Number(taskParams.species ?? 2);
+        const counts = Array.from({ length: species }, (_, animal) => 2 + chapter * (animal + 1) + (animal === 0 ? stage : 0));
+        taskParams.heads = counts.reduce((sum, count) => sum + count, 0);
+        taskParams.legs = counts.reduce((sum, count, animal) => sum + count * (animal * 2 + 2), 0);
+        taskParams.pairSums = counts.slice(0, -2).map((count, animal) => count + counts[animal + 1]).join(',');
+      }
+      return { name: `${chapterNames[chapter]} · ${stage + 1}`, params: { ...taskParams, stage, stageSeed: chapter * 5 + stage, puzzleIndex: chapter < 10 && (gameId === 'lighthouse' || gameId === 'bloxorz') ? chapter : params.puzzleIndex ?? chapter } };
     }),
   ]));
 
@@ -728,6 +744,9 @@ const math24RankParams: Array<Record<string, number | string | boolean>> = [
 for (let chapter = 0; chapter < math24RankParams.length; chapter++) {
   const params = math24RankParams[chapter];
   for (let stage = 0; stage < 5; stage++) {
-    levelConfigs.math24[chapter * 5 + stage] = { name: `${chapterNames[chapter]} · ${stage + 1}`, params: { ...params } };
+    const cards = String(params.cards ?? '').split('|');
+    const rotatedCards = [...cards.slice(stage), ...cards.slice(0, stage)].join('|');
+    const warmupPair = `${1 + stage},${2}`;
+    levelConfigs.math24[chapter * 5 + stage] = { name: `${chapterNames[chapter]} · ${stage + 1}`, params: { ...params, ...(chapter === 0 ? { target: 3 + stage, maxNum: 5, cards: warmupPair } : { cards: rotatedCards }), stage, stageSeed: chapter * 5 + stage } };
   }
 }

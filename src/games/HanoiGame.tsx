@@ -17,6 +17,9 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
   const { setTimeout, setInterval, clearInterval } = useGameClock();
   const disks=Number(config.params.disks??4),timeLimit=Number(config.params.timeLimit??0);
   const d = Number(disks) || 4;
+  const stage = Number(config.params.stage ?? (level - 1) % 5);
+  const startPeg = [0, 1, 2, 0, 2][stage % 5];
+  const goalPeg = [2, 0, 1, 1, 0][stage % 5];
   const optimalMoves = Math.pow(2, d) - 1;
   const moveLimit=config.params.optimal?optimalMoves+Number(config.params.moveSlack??0):Infinity;
 
@@ -28,12 +31,14 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
 
   useEffect(() => {
     const initial: Disk[] = Array.from({ length: d }, (_, i) => ({ id: i, size: d - i }));
-    setTowers([initial, [], []]);
+    const setup: Disk[][] = [[], [], []];
+    setup[startPeg] = initial;
+    setTowers(setup);
     setSelectedTower(null);
     setMoves(0);
     setTimeLeft(timeLimit);
     setGameOver(false);
-  }, [level, d, timeLimit]);
+  }, [level, d, timeLimit, startPeg]);
 
   useEffect(() => {
     if (timeLimit <= 0 || gameOver) return;
@@ -52,7 +57,7 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
 
   // Check win
   useEffect(() => {
-    if (towers[2].length === d && d > 0 && moves > 0 && !gameOver) {
+    if (towers[goalPeg].length === d && d > 0 && moves > 0 && !gameOver) {
       setGameOver(true);
       const baseScore = d * 200;
       const moveBonus = Math.max(0, optimalMoves * 2 - moves) * 5;
@@ -61,7 +66,7 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
       const stars = moves <= optimalMoves ? 3 : moves <= optimalMoves * 1.5 ? 2 : 1;
       setTimeout(() => onComplete(totalScore, stars), 300);
     }
-  }, [towers, d, moves, gameOver, optimalMoves, timeLimit, timeLeft, onComplete]);
+  }, [towers, d, moves, gameOver, optimalMoves, timeLimit, timeLeft, onComplete, goalPeg]);
 
   const handleTowerClick = (towerIdx: number) => {
     if (gameOver) return;
@@ -94,6 +99,7 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
   return (
     <div className="flex flex-col items-center h-full">
       <div className="flex items-center gap-6 mb-6">
+        <div className="text-sm text-[var(--black-6)]">将圆盘从 {['A', 'B', 'C'][startPeg]} 柱移到 {['A', 'B', 'C'][goalPeg]} 柱</div>
         <div className="text-sm text-[var(--black-6)]">步数: <span className="font-mono-data text-white">{moves}</span></div>
         <div className="text-sm text-[var(--black-6)]">最优: <span className="font-mono-data text-[var(--success)]">{optimalMoves}</span></div>
         {Number.isFinite(moveLimit)&&<div className="text-sm text-[var(--black-6)]">上限: <span className="font-mono-data">{moveLimit}</span></div>}

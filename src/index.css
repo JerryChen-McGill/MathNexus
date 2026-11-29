@@ -166,6 +166,9 @@
 .curriculum-game .eyebrow { font-size:1rem; letter-spacing:.02em; }
 .curriculum-game .curriculum-status { min-height:1.5em; font-size:1.05rem; font-weight:700; }
 .foundation-visual { white-space:pre-line; font-size:clamp(1.4rem,4vw,2.4rem); line-height:1.6; padding:20px; border-radius:16px; background:var(--black-2); max-width:100%; }
+.lighthouse-foundation-board { display:flex; flex-direction:column; align-items:center; gap:12px; min-width:min(220px,100%); padding:20px; border:1px solid #ffffff20; background:#080f21; }
+.foundation-lighthouse-cell { display:grid; place-items:center; width:76px; aspect-ratio:1; border:2px solid #fff7d6; border-radius:8px; background:#e5e9f0; color:#53637b; font-size:2rem; box-shadow:inset 0 -5px #ccd2dd; }
+.foundation-lighthouse-label { color:#cbd5e1; font-size:.9rem; }
 .curriculum-choices { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; max-width:100%; }
 .curriculum-choices button,.curriculum-grid button { min-width:48px; min-height:48px; padding:10px; border:2px solid var(--black-4); border-radius:14px; background:var(--black-2); color:var(--foreground); cursor:pointer; font-size:1rem; font-weight:700; }
 .curriculum-choices button:hover,.curriculum-grid button:hover { border-color:var(--accent); }

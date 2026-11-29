@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bloxorzLevels } from '../src/data/bloxorz.ts';
+import { bloxorzLevels, bloxorzVariant } from '../src/data/bloxorz.ts';
 import { rollBlock, inspectBlock, occupiedCells, solveBloxorz } from '../src/lib/bloxorz.ts';
 
 test('all twelve orientation/direction rolls land on the correct cells and are reversible', () => {
@@ -48,4 +48,14 @@ test('all ten original boards have legal routes with verified shortest lengths',
     }
   }
   assert.equal(solveBloxorz({ name: 'isolated', rows: ['#..G'], start: [0, 0] }), null);
+});
+
+test('each chapter has five distinct Bloxorz maps with equal shortest-route difficulty', () => {
+  for (let chapter = 0; chapter < 10; chapter++) {
+    const variants = Array.from({ length: 5 }, (_, stage) => bloxorzVariant(chapter, stage));
+    assert.equal(new Set(variants.map(board => `${board.rows.join('/')}|${board.start}`)).size, 5, `chapter ${chapter + 1}`);
+    const lengths = variants.map(board => solveBloxorz(board)?.length);
+    assert.ok(lengths.every(length => length !== undefined), `chapter ${chapter + 1} remains solvable`);
+    assert.equal(new Set(lengths).size, 1, `chapter ${chapter + 1} keeps one difficulty`);
+  }
 });

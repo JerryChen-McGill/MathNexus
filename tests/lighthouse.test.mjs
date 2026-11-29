@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lighthouseLevels } from '../src/data/lighthouse.ts';
+import { lighthouseLevels, lighthouseVariant } from '../src/data/lighthouse.ts';
 import { inspectLighthouse } from '../src/lib/lighthouse.ts';
 import { canPlayLevel, isAdminToken } from '../src/lib/access.ts';
 import { solveLighthouse } from './helpers/lighthouse-solver.mjs';
@@ -52,5 +52,17 @@ test('all ten reference boards have a valid solution', () => {
     solution.forEach(i => { marks[i] = 'light'; });
     assert.equal(inspectLighthouse(puzzle.rows, marks).solved, true, puzzle.name);
     assert.equal(solveLighthouse(puzzle.rows, puzzle.target - 1), null, `${puzzle.name}: target is optimal`);
+  }
+});
+
+test('each chapter gets five different, solvable lighthouse maps at one difficulty', () => {
+  for (let chapter = 0; chapter < 10; chapter++) {
+    const boards = Array.from({ length: 5 }, (_, stage) => lighthouseVariant(chapter, stage));
+    assert.equal(new Set(boards.map(board => board.rows.join('/'))).size, 5, `chapter ${chapter + 1}`);
+    for (const board of boards) {
+      const solution = solveLighthouse(board.rows, board.target);
+      assert.ok(solution, `${board.name} must remain solvable`);
+      assert.equal(solveLighthouse(board.rows, board.target - 1), null, `${board.name} must retain its light count`);
+    }
   }
 });

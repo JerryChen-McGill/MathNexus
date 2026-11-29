@@ -21,10 +21,25 @@ test('all 42 game types have 65 named levels and distinct chapter parameters', a
           assert.ok(levels[chapter * 5 + stage].name.startsWith(chapterNames[chapter]));
           assert.ok(levels[chapter * 5 + stage].params);
         }
+        const chapterStages = levels.slice(chapter * 5, chapter * 5 + 5).map(level => level.params.stage);
+        assert.deepEqual(chapterStages, [0, 1, 2, 3, 4], `${id}: ${chapterNames[chapter]} stages`);
         if (chapter > 0) assert.notDeepEqual(first.params, levels[(chapter - 1) * 5].params, `${id}: chapters ${chapter - 1}/${chapter}`);
+      }
+    }
+    for (const id of ['math24', 'number-race', 'bash-game', 'pinecone-battle', 'hundred-chicken', 'chicken-rabbit']) {
+      for (let chapter = 0; chapter < chapterNames.length; chapter++) {
+        const tasks = levelsForChapter(levelConfigs[id], chapter).map(({ params }) => {
+          const { stage: _stage, stageSeed: _seed, ...task } = params;
+          return JSON.stringify(task);
+        });
+        assert.equal(new Set(tasks).size, 5, `${id}: ${chapterNames[chapter]} tasks`);
       }
     }
   } finally {
     await vite.close();
   }
 });
+
+function levelsForChapter(levels, chapter) {
+  return levels.slice(chapter * 5, chapter * 5 + 5);
+}
