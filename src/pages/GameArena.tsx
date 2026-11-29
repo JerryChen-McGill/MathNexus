@@ -6,7 +6,7 @@ import { quickRules } from '@/data/programs';
 import { useGameStore } from '@/store/gameStore';
 import { GameClock } from '@/lib/gameClock';
 import { GameClockContext } from '@/hooks/use-game-clock';
-import { localDate } from '@/lib/progress';
+import { localDate, nextLevelAfter } from '@/lib/progress';
 import { ArrowLeft, Pause, BookOpen, Sparkles, Trophy, RotateCcw } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import SudokuGame from '@/games/SudokuGame';
@@ -101,6 +101,7 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
   const rewards = useGameStore(s => s.rewards);
   const navigate = useNavigate();
   const back = `/program/${gameId}`;
+  const nextLevel = nextLevelAfter(level, levelConfigs[gameId].length);
   const changePanel = useCallback((next: 'pause' | 'rules' | null) => { clock.setPaused(next !== null || settled.current); setPanel(next); }, [clock]);
   useLayoutEffect(() => {
     live.current = true;
@@ -164,7 +165,7 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
           {result?.won && <><div className="earned-xp"><Sparkles/>+{result.xp} XP</div><p className="result-stars" aria-label={`${result.stars} 颗星`}>{Array.from({ length: 3 }, (_, i) => <span key={i} className={i < result.stars ? 'star-earned' : ''}>★</span>)}</p><p className="result-score">{result.score} 分 · 用时 {elapsed} 秒</p><p className="muted">今日完成 {Math.min(3, rewards.daily[localDate()]?.completed ?? 0)} / 3 局{rewards.daily[localDate()]?.bonusAwarded ? ' · 今日奖励已获得' : ''}</p><p className="muted">记录已保存，可在关卡路径的「我的关卡记录」中查看。</p></>}
         </div>
         <div className="result-actions">
-          {result?.won && level < levelConfigs[gameId].length ? <button className="primary-button" onClick={() => navigate(`/program/${gameId}/play/${level + 1}`)}>下一关</button> : result?.won ? <Link className="primary-button" to={back}>完成旅程，回到路线</Link> : <button className="primary-button" onClick={onRestart}>再试一次</button>}
+          {result?.won && nextLevel !== null ? <button className="primary-button" aria-label="下一关" onClick={() => navigate(`/program/${gameId}/play/${nextLevel}`)}>下一关 · 第 {nextLevel} 关</button> : result?.won ? <Link className="primary-button" to={back}>完成旅程，回到路线</Link> : <button className="primary-button" onClick={onRestart}>再试一次</button>}
           <Link className="text-button" to={back}>回到关卡路径</Link>
         </div>
       </DialogContent>

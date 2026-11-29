@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { localDate, previousDate, emptyRewards, earnRewards, visibleStreak, normalizeProgress, chapterBadges, migrateProgress } from '../src/lib/progress.ts';
+import { localDate, previousDate, emptyRewards, earnRewards, visibleStreak, normalizeProgress, chapterBadges, migrateProgress, nextLevelAfter } from '../src/lib/progress.ts';
 import { GameClock } from '../src/lib/gameClock.ts';
 import { build } from 'esbuild';
 import { mkdir } from 'node:fs/promises';
@@ -42,6 +42,18 @@ test('unlocking is contiguous and chapter badge needs every level', () => {
   assert.equal(progress.sudoku.highestLevel, 2);
   assert.equal(progress.sudoku.levels['level-11'], undefined);
   assert.deepEqual(chapterBadges(progress, { sudoku: 10 }), []);
+});
+test('next level follows the level just completed for every game, including replays', async () => {
+  await mkdir('node_modules/.cache/mathnexus', { recursive: true });
+  await build({ entryPoints: ['src/data/games.ts'], outfile: 'node_modules/.cache/mathnexus/games.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', define: { 'import.meta.env.BASE_URL': '"/"' } });
+  const { levelConfigs } = await import('../node_modules/.cache/mathnexus/games.mjs');
+  for (const [gameId, levels] of Object.entries(levelConfigs)) {
+    assert.equal(nextLevelAfter(20, levels.length), 21, `${gameId}: replaying level 20`);
+    assert.equal(nextLevelAfter(levels.length - 1, levels.length), levels.length, `${gameId}: penultimate level`);
+    assert.equal(nextLevelAfter(levels.length, levels.length), null, `${gameId}: final level`);
+  }
+  assert.equal(nextLevelAfter(0, 65), null);
+  assert.equal(nextLevelAfter(1.5, 65), null);
 });
 test('session clock freezes timers and AI delays, resumes remaining time and discards stale callbacks', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -126,7 +138,8 @@ test('store ignores duplicate and stale session settlements across programs', as
     assert.equal(store.getState().gameProgress.lighthouse.highestLevel, 1);
     assert.equal(store.getState().setUserToken('wrong'), false);
     store.getState().startGame('locked', 'lighthouse');
-    assert.equal(store.getState().completeLevel('locked', 'lighthouse', 9, 100, 30, 3), 0);
+    // The admin completion already unlocked level 9, so normal access remains valid after the token is cleared.
+    assert.equal(store.getState().completeLevel('locked', 'lighthouse', 9, 100, 30, 3), 20);
     store.getState().setUserToken(token);
     for (const badLevel of [0, 66, 1.5, NaN]) {
       assert.equal(store.getState().completeLevel('locked', 'lighthouse', badLevel, 100, 30, 3), 0);

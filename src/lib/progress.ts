@@ -14,6 +14,10 @@ export interface Rewards {
   lastCompletionDate: string;
   badges: string[];
 }
+/** The next level follows the level just completed, even when replaying an older level. */
+export function nextLevelAfter(level: number, count: number): number | null {
+  return Number.isInteger(level) && Number.isInteger(count) && level >= 1 && level < count ? level + 1 : null;
+}
 export const emptyRewards = (): Rewards => ({ xp: 0, daily: {}, streakDays: 0, lastCompletionDate: '', badges: [] });
 export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
