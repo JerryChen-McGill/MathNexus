@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGameClock } from '@/hooks/use-game-clock';
 import { checkGrid, checkHashi, makeGraph, makeGrid, makeHashi, makeJug, makeSort, seedRandom, shuffled, sortSolved } from '@/lib/rankedPuzzles';
+import { canSlideParkingCar, makeParking, parkingExitIsClear } from '@/lib/parkingPuzzle';
 
 type Props={gameId:string;level:number;config:{params:Record<string,number|string|boolean>};onComplete:(score:number,stars:number)=>void;onFail:(reason:string)=>void;elapsedTime?:number};
 const gridKinds=new Set(['skyscraper','nonogram','killer-sudoku','kakuro','queens','tango','logic-fill']);
@@ -13,7 +14,6 @@ function makeMaze(rank:number,stage:number){const n=Math.min(15,3+rank),random=s
 const rotatePipe=(mask:number)=>((mask<<1)&15)|((mask>>3)&1);
 const pipeGlyph=(mask:number)=>({1:'╵',2:'╶',4:'╷',8:'╴',5:'┃',10:'━',3:'┗',6:'┏',12:'┓',9:'┛'} as Record<number,string>)[mask]??'·';
 function makePipeBoard(rank:number,stage:number){const n=Math.min(9,2+Math.ceil(rank/2)),random=seedRandom(rank*311+stage);const order:number[]=[];for(let r=0;r<n;r++){const cols=Array.from({length:n},(_,i)=>r%2?n-1-i:i);for(const c of cols)order.push(r*n+c);}const dir=(a:number,b:number)=>b===a-n?1:b===a+1?2:b===a+n?4:8;const goal=Array(n*n).fill(0);order.forEach((i,k)=>{goal[i]=(k?dir(i,order[k-1]):0)|(k<order.length-1?dir(i,order[k+1]):0);});const masks=[...goal];for(const i of shuffled(Array.from({length:n*n},(_,j)=>j),random).slice(0,Math.min(n*n-1,1+rank*3)))for(let k=0,turns=1+Math.floor(random()*3);k<turns;k++)masks[i]=rotatePipe(masks[i]);return{n,goal,masks};}
-function makeParking(rank:number,stage:number){const n=Math.min(8,4+Math.floor(rank/3)),row=Math.floor(n/2),random=seedRandom(rank*431+stage),first=row*n+2;const positions=[first,...shuffled(Array.from({length:n*n},(_,i)=>i).filter(i=>i!==first&&i!==row*n&&i!==row*n+1),random).slice(0,rank)];return{n,row,positions};}
 
 export default function RankedPuzzlePackGame({gameId,level,config,onComplete,onFail}:Props){
  const {setTimeout}=useGameClock();const rank=Math.max(1,Number(config.params.rank??Math.floor((level-1)/5))),stage=(level-1)%5;
@@ -28,7 +28,8 @@ export default function RankedPuzzlePackGame({gameId,level,config,onComplete,onF
  const maze=useMemo(()=>makeMaze(rank,stage),[rank,stage]);const [position,setPosition]=useState(0);
  const slideSize=Math.min(5,2+Math.floor(rank/3));const [slide,setSlide]=useState(()=>makeSlide(slideSize,2+rank*rank,rank*97+stage));
  const pipeBoard=useMemo(()=>makePipeBoard(rank,stage),[rank,stage]);const [pipes,setPipes]=useState(pipeBoard.masks);
- const parking=useMemo(()=>makeParking(rank,stage),[rank,stage]);const [carPositions,setCarPositions]=useState(parking.positions);const [redCol,setRedCol]=useState(0);const [selectedCar,setSelectedCar]=useState<number|null>(null);
+ const parking=useMemo(()=>makeParking(rank,stage,rank===8&&stage===1?4:0),[rank,stage]);const [parkingCars,setParkingCars]=useState(parking.cars);const [selectedCar,setSelectedCar]=useState<number|null>(null);
+ useEffect(()=>{setParkingCars(parking.cars);setSelectedCar(null);},[parking]);
  const [answer,setAnswer]=useState('');const [codeInput,setCodeInput]=useState('');
  const red=rank*rank+rank+1+stage,blue=rank*3+4+stage*2,draws=rank<4?1:rank<8?2:3;
  const pick=(n:number,k:number)=>{let v=1;for(let i=1;i<=k;i++)v=v*(n-i+1)/i;return Math.round(v);};
@@ -61,7 +62,20 @@ export default function RankedPuzzlePackGame({gameId,level,config,onComplete,onF
  if(gameId==='puzzle-challenge')return <section className="curriculum-game"><h2>数字华容道：按顺序拼好数字</h2><p>{slideSize} × {slideSize} 棋盘</p><div className="curriculum-grid" style={{gridTemplateColumns:`repeat(${slideSize},2.6rem)`}}>{slide.map((v,i)=><button key={i} onClick={()=>{const z=slide.indexOf(0);if(Math.abs(Math.floor(z/slideSize)-Math.floor(i/slideSize))+Math.abs(z%slideSize-i%slideSize)!==1)return;const next=[...slide];[next[i],next[z]]=[next[z],next[i]];setSlide(next);setMoves(x=>x+1);if(next.every((x,j)=>x===(j+1)%(slideSize*slideSize)))finish();}}>{v||' '}</button>)}</div>{status}</section>;
  if(gameId==='sliding-maze')return <section className="curriculum-game"><h2>沿通道走到终点</h2><p>{maze.n} × {maze.n} 迷宫</p><div className="curriculum-scroll"><div className="curriculum-grid" style={{gridTemplateColumns:`repeat(${maze.n},2rem)`}}>{Array.from({length:maze.n*maze.n},(_,i)=><button key={i} disabled={maze.blocked.has(i)} onClick={()=>{if(Math.abs(Math.floor(i/maze.n)-Math.floor(position/maze.n))+Math.abs(i%maze.n-position%maze.n)!==1)return;setPosition(i);setMoves(x=>x+1);if(i===maze.n*maze.n-1)finish();}}>{i===position?'●':i===maze.n*maze.n-1?'⚑':maze.blocked.has(i)?'■':'·'}</button>)}</div></div>{status}</section>;
  if(gameId==='water-pipes')return <section className="curriculum-game"><h2>旋转管道，让水流经过每一格</h2><p>从左上角 💧 流到末格 🏁；管道不能漏水。{pipeBoard.n} × {pipeBoard.n} 棋盘。</p><div className="curriculum-scroll"><div className="curriculum-grid" style={{gridTemplateColumns:`repeat(${pipeBoard.n},2.6rem)`}}>{pipes.map((mask,i)=><button key={i} onClick={()=>{const next=pipes.map((v,j)=>j===i?rotatePipe(v):v);setPipes(next);setMoves(x=>x+1);if(next.every((v,j)=>v===pipeBoard.goal[j]))finish();}} aria-label={`第${Math.floor(i/pipeBoard.n)+1}行第${i%pipeBoard.n+1}列，旋转管道`}>{pipeGlyph(mask)}</button>)}</div></div><p>💧 起点：左上角；🏁 终点：{pipeBoard.n%2?'右':'左'}下角</p>{status}</section>;
- if(gameId==='parking-lot')return <section className="curriculum-game"><h2>移开挡路车辆，让红车从右侧驶出</h2><p>点击一辆车，再点击相邻空格移动。红车只能向右开。</p><div className="curriculum-scroll"><div className="curriculum-grid" style={{gridTemplateColumns:`repeat(${parking.n},2.6rem)`}}>{Array.from({length:parking.n*parking.n},(_,i)=>{const r=Math.floor(i/parking.n),c=i%parking.n,red=r===parking.row&&(c===redCol||c===redCol+1),car=carPositions.indexOf(i);return <button key={i} className={selectedCar===car&&car>=0||red&&selectedCar===-2?'selected':''} onClick={()=>{if(red){setSelectedCar(-2);return;}if(car>=0){setSelectedCar(car);return;}if(selectedCar===null)return;if(selectedCar===-2){if(i===parking.row*parking.n+redCol+2){setRedCol(x=>x+1);setMoves(x=>x+1);if(redCol+1===parking.n-2)finish();}setSelectedCar(null);return;}const old=carPositions[selectedCar],dist=Math.abs(Math.floor(old/parking.n)-r)+Math.abs(old%parking.n-c);if(dist===1){setCarPositions(x=>x.map((p,j)=>j===selectedCar?i:p));setMoves(x=>x+1);}setSelectedCar(null);}}>{red?'🚗':car>=0?'🚙':'·'}</button>;})}</div></div><p>已移动 {moves} 步 · {parking.positions.length} 辆挡路车</p>{status}</section>;
+ if(gameId==='parking-lot'){
+  const occupied=new Set(parkingCars.flatMap((car)=>Array.from({length:car.length},(_,offset)=>car.orientation==='horizontal'?car.position+offset:car.position+offset*parking.size)));
+  const moveCarTo=(cell:number)=>{
+   if(selectedCar===null)return;
+   const next=parkingCars.map((car,index)=>index===selectedCar?{...car,position:cell}:car);
+   if(canSlideParkingCar(parking,next,selectedCar,cell)){setParkingCars(next);setMoves((value)=>value+1);}
+   setSelectedCar(null);
+  };
+  return <section className="curriculum-game parking-game"><h2>停车场规划：清出红车的出口</h2><p>选择一辆车，再点击同一车道里的空格，把整辆车滑到那里。横车只能横移，竖车只能纵移。</p><div className="curriculum-scroll"><div className="parking-board" style={{'--parking-size':parking.size} as React.CSSProperties}>
+   {Array.from({length:parking.size*parking.size},(_,cell)=>{const row=Math.floor(cell/parking.size),col=cell%parking.size;return occupied.has(cell)?<span key={cell} className="parking-space occupied" style={{gridRow:row+1,gridColumn:col+1}}/>:<button key={cell} className="parking-space" style={{gridRow:row+1,gridColumn:col+1}} aria-label={`第${row+1}行第${col+1}列空位`} onClick={()=>moveCarTo(cell)}/>;})}
+   {parkingCars.map((car,index)=>{const row=Math.floor(car.position/parking.size),col=car.position%parking.size;return <button key={car.id} className={`parking-car ${car.orientation} ${car.target?'target':''} ${selectedCar===index?'selected':''}`} style={{gridRow:`${row+1} / span ${car.orientation==='vertical'?car.length:1}`,gridColumn:`${col+1} / span ${car.orientation==='horizontal'?car.length:1}`}} onClick={()=>setSelectedCar(index)} aria-label={`${car.target?'红色目标车':`车辆 ${index}`}，${car.orientation==='horizontal'?'横向':'纵向'}，长${car.length}格`}><span className="parking-car-window"/><span className="parking-car-label">{car.target?'目标车':''}</span></button>;})}
+   <span className="parking-exit" style={{gridRow:parking.exitRow+1,gridColumn:parking.size+1}} aria-label="出口">出口 →</span>
+  </div></div><p>已移动 {moves} 步 · {parkingCars.length-1} 辆挡路车</p>{selectedCar!==null&&<button className="parking-clear-button" onClick={()=>setSelectedCar(null)}>取消选择</button>}{parkingExitIsClear(parking,parkingCars)&&<button className="primary-button" onClick={()=>{setMoves((value)=>value+1);finish();}}>🚗 红车驶出 →</button>}{status}</section>;
+ }
  if(gameId==='lucky-draw')return <section className="curriculum-game"><h2>不放回连续摸 {draws} 个球，全是红球的概率是多少？</h2><div className="foundation-visual">🔴 {red} 个 / 🔵 {blue} 个</div><p>请用最简分数作答，如 1/2。</p><input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="分子/分母"/><button className="primary-button" onClick={()=>answer.replace(/\s/g,'')===`${chanceNum/chanceDiv}/${chanceDen/chanceDiv}`?finish():setMessage('每次摸完后，袋子里的球会少一个。')}>检查概率</button>{status}</section>;
  if(gameId==='pinecone-battle'){
   const misere=Number(config.params.variant??0)===1,m=Number(config.params.maxTake??3);

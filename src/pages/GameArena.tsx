@@ -163,12 +163,16 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
       <DialogContent className="session-dialog result-dialog" showCloseButton={false} onEscapeKeyDown={e => e.preventDefault()} onPointerDownOutside={e => e.preventDefault()}>
         {result?.won && showResult && <div className="celebration-confetti" aria-hidden="true">{confettiPieces.map((piece, i) => <span key={i} style={{ left: piece.left, animationDelay: piece.delay, animationDuration: piece.duration, backgroundColor: piece.color, '--confetti-drift': piece.drift } as CSSProperties}/>)}</div>}
         {result?.won && <div className="celebration-sparkles" aria-hidden="true"><span>✦</span><span>★</span><span>✧</span><span>✦</span><span>★</span><span>✧</span></div>}
-        <span className={`result-symbol ${result?.won ? 'celebrate' : 'retry'}`}>{result?.won ? <Trophy size={42}/> : <RotateCcw size={42}/>}</span>
-        <DialogTitle>{result?.won ? skipTo !== undefined ? '跳级成功！' : level%5===0?`第 ${level/5} 小节通关！`:'又一个小小胜利！' : '换个思路，再试一次'}</DialogTitle>
-        <DialogDescription>{result?.won ? skipTo !== undefined ? `跳级考核通过，已开放${chapterNames[Math.ceil(skipTo / 5) - 1]}第 1 关。之后仍需逐关通关，已完成的关卡记录会保留。` : config.name : result?.reason}</DialogDescription>
-        {result?.won && <><div className="earned-xp"><Sparkles/>+{result.xp} XP</div><p className="result-stars" aria-label={`${result.stars} 颗星`}>{Array.from({ length: 3 }, (_, i) => <span key={i} className={i < result.stars ? 'star-earned' : ''}>★</span>)}</p><p className="result-score">{result.score} 分 · 用时 {elapsed} 秒</p><p className="muted">今日完成 {Math.min(3, rewards.daily[localDate()]?.completed ?? 0)} / 3 局{rewards.daily[localDate()]?.bonusAwarded ? ' · 今日奖励已获得' : ''}</p><p className="muted">记录已保存，可在关卡路径的「我的关卡记录」中查看。</p></>}
-        {result?.won && level < levelConfigs[gameId].length ? <button className="primary-button" onClick={() => navigate(`/program/${gameId}/play/${level + 1}`)}>下一关</button> : result?.won ? <Link className="primary-button" to={back}>完成旅程，回到路线</Link> : <button className="primary-button" onClick={onRestart}>再试一次</button>}
-        <Link className="text-button" to={back}>回到关卡路径</Link>
+        <div className="result-content">
+          <span className={`result-symbol ${result?.won ? 'celebrate' : 'retry'}`}>{result?.won ? <Trophy size={42}/> : <RotateCcw size={42}/>}</span>
+          <DialogTitle>{result?.won ? skipTo !== undefined ? '跳级成功！' : level%5===0?`第 ${level/5} 小节通关！`:'又一个小小胜利！' : '换个思路，再试一次'}</DialogTitle>
+          <DialogDescription>{result?.won ? skipTo !== undefined ? `跳级考核通过，已开放${chapterNames[Math.ceil(skipTo / 5) - 1]}第 1 关。之后仍需逐关通关，已完成的关卡记录会保留。` : config.name : result?.reason}</DialogDescription>
+          {result?.won && <><div className="earned-xp"><Sparkles/>+{result.xp} XP</div><p className="result-stars" aria-label={`${result.stars} 颗星`}>{Array.from({ length: 3 }, (_, i) => <span key={i} className={i < result.stars ? 'star-earned' : ''}>★</span>)}</p><p className="result-score">{result.score} 分 · 用时 {elapsed} 秒</p><p className="muted">今日完成 {Math.min(3, rewards.daily[localDate()]?.completed ?? 0)} / 3 局{rewards.daily[localDate()]?.bonusAwarded ? ' · 今日奖励已获得' : ''}</p><p className="muted">记录已保存，可在关卡路径的「我的关卡记录」中查看。</p></>}
+        </div>
+        <div className="result-actions">
+          {result?.won && level < levelConfigs[gameId].length ? <button className="primary-button" onClick={() => navigate(`/program/${gameId}/play/${level + 1}`)}>下一关</button> : result?.won ? <Link className="primary-button" to={back}>完成旅程，回到路线</Link> : <button className="primary-button" onClick={onRestart}>再试一次</button>}
+          <Link className="text-button" to={back}>回到关卡路径</Link>
+        </div>
       </DialogContent>
     </Dialog>
   </div>;
