@@ -125,9 +125,6 @@ export default function NumberPyramidGame({ level, config, onComplete, onFail }:
         </button>
       </div>
 
-      <div className="mt-4 text-xs text-[var(--black-6)]">
-        每一层的数字 = 下层相邻两数的和
-      </div>
     </div>
   );
 }

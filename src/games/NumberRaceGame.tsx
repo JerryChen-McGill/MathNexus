@@ -14,13 +14,13 @@ export default function NumberRaceGame({ level, config, onComplete, onFail }: Pr
   const [current, setCurrent] = useState(0);
   const [currentPlayer, setCurrentPlayer] = useState<'human' | 'ai'>('human');
   const [gameOver, setGameOver] = useState(false);
-  const [message, setMessage] = useState(`目标: 先报到 ${target} 者${variant === 1 ? '输' : '赢'}`);
+  const [message, setMessage] = useState('轮到你');
 
   useEffect(() => {
     setCurrent(0);
     setCurrentPlayer('human');
     setGameOver(false);
-    setMessage(`目标: ${target}，每次报 1-${maxStep} 个数，先报到${target}者${variant === 1 ? '输' : '赢'}`);
+    setMessage('轮到你');
   }, [level, target, maxStep, variant]);
 
   useEffect(() => {
@@ -100,7 +100,6 @@ export default function NumberRaceGame({ level, config, onComplete, onFail }: Pr
 
       {currentPlayer === 'human' && !gameOver && (
         <div className="flex flex-col items-center gap-3 p-4 rounded-xl bg-[var(--black-2)] border border-[var(--black-3)] w-full">
-          <div className="text-sm text-[var(--black-6)]">报几个数? (1-{maxStep})</div>
           <div className="flex flex-wrap justify-center gap-2">
             {Array.from({ length: maxStep }, (_, i) => i + 1).map(step => (
               <button

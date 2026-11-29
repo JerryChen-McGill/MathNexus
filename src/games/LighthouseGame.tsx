@@ -48,7 +48,7 @@ export default function LighthouseGame({ level, config, elapsedTime, onComplete 
     setCursor(cursor + 1);
   }
   return <div className="lighthouse-game">
-    <div className="lighthouse-intro"><span className="lighthouse-emblem"><Lightbulb size={25}/></span><h2>点亮黑暗，照亮智慧之路</h2><p>让每一格都遇见光</p></div>
+    <div className="lighthouse-intro"><span className="lighthouse-emblem"><Lightbulb size={25}/></span><h2>点亮黑暗，照亮智慧之路</h2></div>
     <div className="lighthouse-stats"><span><Lightbulb size={18}/><strong>{board.lightCount}</strong> / {Number.isFinite(lightLimit)?lightLimit:puzzle.target}<small>{Number.isFinite(lightLimit)?'本关上限':'参考灯塔数'}</small></span><span><strong>{board.lit.size}</strong> / {board.whiteCount}<small>已照亮</small></span></div>
     <div className="lighthouse-board-wrap">
       <div className="lighthouse-board" role="group" aria-label={`${size}乘${size}灯塔棋盘`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, width: `min(100%, ${size * 54}px)` }}>
@@ -87,6 +87,5 @@ export default function LighthouseGame({ level, config, elapsedTime, onComplete 
       <button type="button" onClick={() => { cancelPress(); setHistory([Array(size * size).fill(null)]); setCursor(0); }}><RotateCcw size={19}/>重置</button>
     </div>
     <p className="lighthouse-feedback" role="status">{board.solved&&board.lightCount>lightLimit?`规则都满足了；请把灯塔数降到 ${lightLimit} 盏以内。`:hints ? board.conflicts.size ? '有灯塔互相照射，请调整位置。' : [...board.clues.values()].some(clue => clue.actual > clue.required) ? '有数字格周围的灯塔过多，请调整位置。' : `数字条件满足 ${board.matchedClues} / ${board.clues.size} · 还有 ${board.whiteCount - board.lit.size} 格等待点亮` : '提示已关闭，试着独立完成推理。'}</p>
-    <details className="lighthouse-rules"><summary>游戏规则</summary><ul><li>点击白格放置或移除灯塔；长按、右键或切换模式可标记禁放格。</li><li>灯塔沿上下左右照亮白格，光线遇到黑格停止。</li><li>数字表示黑格上下左右相邻的灯塔数量，0 表示周围不能放灯。</li><li>灯塔之间不能互相照射。禁放标记不会挡住光线。</li><li>照亮所有白格并满足所有数字即可通关；参考灯塔数不限制通关。</li></ul></details>
   </div>;
 }

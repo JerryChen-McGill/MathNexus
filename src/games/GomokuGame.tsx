@@ -201,9 +201,6 @@ export default function GomokuGame({ level, config, onComplete, onFail }: Props)
       </div>
       </div>
 
-      <div className="mt-2 text-xs text-[var(--black-6)] shrink-0">
-        先连成 {w} 子者获胜
-      </div>
     </div>
   );
 }

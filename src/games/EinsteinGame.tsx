@@ -40,7 +40,7 @@ export default function EinsteinGame({level,config,onComplete}:Props){
     <h2>{n} 间房子的逻辑推理</h2>
     <p>{categoryCount} 类属性，每间房子每类各有一项。根据线索填满表格。</p>
     <div className="curriculum-scroll"><table className="einstein-table"><thead><tr><th>属性</th>{Array.from({length:n},(_,i)=><th key={i}>房子 {i+1}</th>)}</tr></thead><tbody>{categories.slice(0,categoryCount).map((category,c)=><tr key={category.name}><th>{category.name}</th>{grid[c].map((value,h)=><td key={h}><button onClick={()=>choose(c,h)} aria-label={`${category.name}，房子${h+1}，${value<0?'未填':category.values[value]}`}>{value<0?'？':category.values[value]}</button></td>)}</tr>)}</tbody></table></div>
-    <details open><summary>线索（{puzzle.clues.length} 条）</summary><ol className="einstein-clues">{puzzle.clues.map((clue,i)=><li key={i}>{clue}</li>)}</ol></details>
+    <details><summary>查看线索（{puzzle.clues.length} 条）</summary><ol className="einstein-clues">{puzzle.clues.map((clue,i)=><li key={i}>{clue}</li>)}</ol></details>
     <button className="primary-button" onClick={check}>核对推理</button><p role="status">{message}</p>
   </section>;
 }

@@ -78,9 +78,6 @@ export default function HundredChickenGame({ level, config, onComplete, onFail }
           <br />
           用 {money} 钱买 {total} 只鸡，问鸡翁、母、雏各几何？
         </p>
-        <p className="text-xs text-[var(--black-6)] mt-2">
-          {money} 钱买 {total} 只鸡{requireAll?'；请找出全部可行方案':''}
-        </p>
       </div>
 
       {message && <div className="text-sm text-[var(--danger)] mb-4">{message}</div>}

@@ -229,9 +229,6 @@ export default function MinesweeperGame({ level, config, onComplete, onFail }: P
       </div>
       </div>
 
-      <div className="mt-3 text-xs text-[var(--black-6)]">
-        切换模式后点击格子 · 鼠标右键也可插旗
-      </div>
     </div>
   );
 }

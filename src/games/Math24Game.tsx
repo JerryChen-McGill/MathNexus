@@ -205,7 +205,7 @@ export default function Math24Game({ level, config, onComplete, onFail }: Props)
         {timeLimit > 0 && <div className="math24-clock"><span>剩余时间</span><strong>{timeLeft}<small> 秒</small></strong></div>}
       </div>
 
-      <div className="math24-heading"><span className="math24-spark">✳</span><div><h2>合成 {target}</h2><p>每一步都用两个数，算出一个新结果</p></div></div>
+      <div className="math24-heading"><span className="math24-spark">✳</span><div><h2>合成 {target}</h2></div></div>
 
       <div className="math24-workbench">
         <div className="math24-step-label"><span>当前数字</span><span>{cards.length} 个待组合</span></div>
@@ -232,7 +232,6 @@ export default function Math24Game({ level, config, onComplete, onFail }: Props)
       <div className="math24-actions"><button className="math24-undo" onClick={undo} disabled={history.length === 0 || gameOver || solved}>↶ <span>撤销一步</span></button><span>目标 <strong>{target}</strong></span></div>
       </div>
 
-      <p className="math24-help">点击数字 → 选择 + − × ÷ → 点击另一个数字，算出 {target}</p>
       {history.length > 0 && <details className="math24-history"><summary>查看计算过程</summary><ol>{history.map((step, index) => <li key={index}>{step.filter(card => card.expression.includes('(')).slice(-1)[0]?.expression ?? '初始数字'}</li>)}</ol></details>}
     </section>
   );

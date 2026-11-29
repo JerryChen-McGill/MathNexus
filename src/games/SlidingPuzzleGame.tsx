@@ -148,10 +148,6 @@ export default function SlidingPuzzleGame({ level, config, onComplete, onFail }:
         )}
       </div>
 
-      {/* Target reference */}
-      <div className="mt-4 text-xs text-[var(--black-6)]">
-        目标: 按顺序排列数字，右下角留空
-      </div>
     </div>
   );
 }

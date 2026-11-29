@@ -39,7 +39,7 @@ export default function RiverCrossingGame({level,config,onComplete,onFail}:Props
     if(newMoves>=limit){onFail('超过本关渡河次数，请重新规划路线。');return;}
     setMessage(`已经渡河 ${newMoves} 次；农夫在${newSide?'右':'左'}岸。`);
   };
-  return <section className="curriculum-game"><h2>安全渡河</h2><p>每次最多带 {puzzle.capacity} 样东西。农夫不在时，下面每对不能留在同一岸。</p>
+  return <section className="curriculum-game"><h2>安全渡河</h2><p>每次最多带 {puzzle.capacity} 样东西。</p>
     <p>{conflicts.filter(([a,b])=>a<n&&b<n).map(([a,b])=>`${names[a]} — ${names[b]}`).join('；')}</p>
     <p>已用 {moves} / {limit} 次渡河；船在{side?'右':'左'}岸。</p>
     <div className="river-banks"><div><h3>左岸</h3><div className="curriculum-choices">{names.slice(0,n).map((name,i)=>((mask>>i)&1)===0?<button key={i} onClick={()=>toggle(i)} className={selected.includes(i)?'selected':''}>{name}</button>:null)}</div></div><div><h3>右岸</h3><div className="curriculum-choices">{names.slice(0,n).map((name,i)=>((mask>>i)&1)===1?<button key={i} onClick={()=>toggle(i)} className={selected.includes(i)?'selected':''}>{name}</button>:null)}</div></div></div>

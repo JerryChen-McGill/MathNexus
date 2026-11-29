@@ -81,9 +81,6 @@ export default function SunziGame({ level, config, onComplete, onFail }: Props) 
         提交答案
       </button>
 
-      <div className="mt-4 text-xs text-[var(--black-6)]">
-        提示: 寻找同时满足所有条件的最小正整数
-      </div>
     </div>
   );
 }

@@ -140,9 +140,7 @@ export default function HanoiGame({ level, config, onComplete, onFail }: Props) 
         ))}
       </div>
 
-      <div className="mt-12 text-sm text-[var(--black-6)]">
-        {selectedTower === null ? '点击选择柱子' : '点击目标柱子移动'}
-      </div>
+      {selectedTower !== null && <div className="mt-12 text-lg font-bold text-[var(--accent)]">已选 {['A', 'B', 'C'][selectedTower]}</div>}
     </div>
   );
 }

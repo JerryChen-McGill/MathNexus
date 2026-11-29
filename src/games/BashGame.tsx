@@ -80,7 +80,6 @@ export default function BashGame({ level, config, onComplete, onFail }: Props) {
 
       {currentPlayer === 'human' && !gameOver && (
         <div className="flex flex-col items-center gap-3 p-4 rounded-xl bg-[var(--black-2)] border border-[var(--black-3)] w-full">
-          <div className="text-sm text-[var(--black-6)]">取走多少个?</div>
           <div className="flex items-center gap-3">
             <button onClick={() => setTake(Math.max(1, take - 1))} className="w-8 h-8 rounded-lg bg-[var(--black-3)] text-white">-</button>
             <span className="font-mono-data text-xl text-white w-12 text-center">{take}</span>

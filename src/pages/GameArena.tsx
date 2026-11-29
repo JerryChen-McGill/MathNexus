@@ -7,7 +7,7 @@ import { useGameStore } from '@/store/gameStore';
 import { GameClock } from '@/lib/gameClock';
 import { GameClockContext } from '@/hooks/use-game-clock';
 import { localDate } from '@/lib/progress';
-import { ArrowLeft, Pause, BookOpen, X, Sparkles, Trophy, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pause, BookOpen, Sparkles, Trophy, RotateCcw } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import SudokuGame from '@/games/SudokuGame';
 import Math24Game from '@/games/Math24Game';
@@ -98,13 +98,10 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
   const [showResult, setShowResult] = useState(false);
   const [warmupComplete, setWarmupComplete] = useState(false);
   const [result, setResult] = useState<{ won: boolean; score: number; stars: number; xp: number; reason?: string } | null>(null);
-  const [showHint, setShowHint] = useState(() => !useGameStore.getState().seenHints.includes(gameId));
-  const dismissHint = useGameStore(s => s.dismissHint);
   const rewards = useGameStore(s => s.rewards);
   const navigate = useNavigate();
   const back = `/program/${gameId}`;
   const changePanel = useCallback((next: 'pause' | 'rules' | null) => { clock.setPaused(next !== null || settled.current); setPanel(next); }, [clock]);
-  useEffect(() => { if (showHint) dismissHint(gameId); }, [dismissHint, gameId, showHint]);
   useLayoutEffect(() => {
     live.current = true;
     clock.activate();
@@ -146,15 +143,12 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
   const frozen = panel !== null || result !== null;
   return <div className="game-screen">
     {result?.won&&!showResult&&(skipTo !== undefined || level%5===0)&&createPortal(<div className="chapter-fireworks"><h2>{skipTo !== undefined ? `🎉 跳级成功！已开放${chapterNames[Math.ceil(skipTo / 5) - 1]}第 1 关` : `🎉 第 ${level/5} 小节通关！`}</h2>{fireworkBursts.flatMap((burst,b)=>Array.from({length:24},(_,i)=><span key={`${b}-${i}`} aria-hidden="true" style={{left:burst.x,top:burst.y,backgroundColor:['#ff477e','#ffb703','#00d4ff','#7c3aed','#3ae374','#ff7a18'][i%6],animationDelay:`${b*210+i*8}ms`,'--firework-angle':`${i*15}deg`,'--firework-distance':`${70+(i%4)*18}px`} as CSSProperties}/>))}</div>,document.body)}
-    <header className="game-header"><Link className="icon-button" to={back} aria-label="返回关卡路径"><ArrowLeft size={22}/></Link><div className="game-title"><strong>{game.name}</strong><span>{skipTo !== undefined ? `跳级考核 · ${chapterNames[Math.ceil(skipTo / 5) - 1]}` : `第 ${level} 关 · ${config.name}`}</span></div><span className="game-time" aria-label="本局用时">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span><button className="icon-button" onClick={() => changePanel('rules')} aria-label="玩法"><BookOpen size={21}/></button><button className="icon-button" onClick={() => changePanel('pause')} aria-label="暂停"><Pause size={21}/></button></header>
+    <header className="game-header"><Link className="icon-button" to={back} aria-label="返回关卡路径"><ArrowLeft size={22}/></Link><div className="game-title"><strong>{game.name}</strong><span>{skipTo !== undefined ? `跳级考核 · ${chapterNames[Math.ceil(skipTo / 5) - 1]}` : `第 ${level} 关 · ${config.name}`}</span></div><span className="game-time" aria-label="本局用时">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span><button className="icon-button rules-button" onClick={() => changePanel('rules')} aria-label="玩法"><BookOpen size={21}/><span>玩法</span></button><button className="icon-button" onClick={() => changePanel('pause')} aria-label="暂停"><Pause size={21}/></button></header>
     <div className="session-progress" aria-hidden="true"><span style={{ width: `${level / levelConfigs[gameId].length * 100}%` }}/></div>
-    {showHint && <div className="first-hint"><BookOpen size={20}/><p>{quickRules[gameId]}</p><button className="icon-button" onClick={() => setShowHint(false)} aria-label="关闭玩法提示"><X size={18}/></button></div>}
     <main className={`game-content game-${gameId}`} inert={frozen} aria-hidden={frozen || undefined}>
       {level === 1 && !warmupComplete
         ? <FoundationGame gameId={gameId} level={level} isWarmup onContinue={() => setWarmupComplete(true)}/>
-        : level <= 5 && level !== 1
-          ? <FoundationGame gameId={gameId} level={level} onComplete={onComplete}/>
-          : <GameClockContext.Provider value={clock}><ActiveGame gameId={gameId} level={level} config={config} onComplete={onComplete} onFail={onFail} elapsedTime={elapsed}/></GameClockContext.Provider>}
+        : <GameClockContext.Provider value={clock}><ActiveGame gameId={gameId} level={level} config={config} onComplete={onComplete} onFail={onFail} elapsedTime={elapsed}/></GameClockContext.Provider>}
     </main>
     <Dialog open={panel !== null && result === null} onOpenChange={open => { if (!open) changePanel(null); }}>
       <DialogContent className="session-dialog"><DialogTitle>{panel === 'rules' ? '怎么玩' : '休息一下，也很好'}</DialogTitle><DialogDescription>{panel === 'rules' ? quickRules[gameId] : '棋盘和时间都在等你，准备好了就继续。'}</DialogDescription><button className="primary-button" onClick={() => changePanel(null)}>继续游戏</button><button className="secondary-button" onClick={onRestart}><RotateCcw size={18}/>重新开始</button><Link className="text-button" to={back}>回到关卡路径</Link></DialogContent>

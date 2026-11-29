@@ -83,7 +83,7 @@ export default function BloxorzGame({ level, config, elapsedTime, onComplete, on
     historyRef.current = next; setHistory(next); gesture.current = null;
   };
   return <section className="bloxorz-game" aria-label="Bloxorz 块推游戏">
-    <div className="bloxorz-heading"><span>空间推理 · BLOXORZ</span><h2>翻转之间，找到出口</h2><p>让橙色方块竖直落入绿色终点</p></div>
+    <div className="bloxorz-heading"><span>空间推理</span><h2>翻转之间，找到出口</h2></div>
     <div className="bloxorz-stats"><span><strong data-testid="bloxorz-steps">{steps}</strong> 步</span><span>{Number.isFinite(moveLimit)?'本关上限':'最短路线'} <strong>{Number.isFinite(moveLimit)?moveLimit:target}</strong> 步</span><span className="bloxorz-pose">{poseNames[block.orientation]}</span></div>
     <div className="bloxorz-board" tabIndex={0} role="group" aria-label={`块推棋盘，${position}。方向键或 WASD 翻转。`}
       onPointerDown={e => {
@@ -117,7 +117,5 @@ export default function BloxorzGame({ level, config, elapsedTime, onComplete, on
     <div className="bloxorz-pad" role="group" aria-label="方向控制">{controls.map(({ direction, label, Icon }) => <button key={direction} type="button" className={`move-${direction}`} aria-label={label} onClick={() => move(direction)}><Icon size={23}/></button>)}</div>
     <div className="bloxorz-actions"><button type="button" disabled={steps === 0} onClick={() => updateHistory(historyRef.current.slice(0, -1))}><Undo2 size={18}/>撤销</button><button type="button" onClick={() => updateHistory([start])}><RotateCcw size={18}/>重置棋盘</button></div>
     <p className="bloxorz-position" role="status">{position} · {steps} 步</p>
-    <p className="bloxorz-help">方向键 / WASD · 滑动棋盘 · 点击方向按钮</p>
-    <details className="bloxorz-rules"><summary>翻转小提示</summary><ul><li>方块竖直占 1 格，躺下占 2 格。每一格都必须有地砖支撑。</li><li>红色 × 地砖只能躺着通过，竖直站立会掉落。</li><li>躺着经过绿色终点不会通关，必须竖直落入洞中。</li><li>达到最短步数可获三星，多走几步也能通关。撤销会退回上一步。</li></ul></details>
   </section>;
 }

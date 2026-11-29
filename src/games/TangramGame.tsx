@@ -33,7 +33,7 @@ export default function TangramGame({level,config,onComplete}:Props){
     const next=slots.map((v,i)=>i===slot?selected:v);setSlots(next);setSelected(null);setMessage('放对了！继续完成剩下的轮廓。');
     if(next.every(v=>v!==null))onComplete(500+rank*100,3);
   };
-  return <section className="curriculum-game"><h2>七巧板 · 辨认和旋转拼片</h2><p>本关要拼入 {count} 块。选择下方拼片，旋转到轮廓方向，再点击目标位置。</p>
+  return <section className="curriculum-game"><h2>七巧板</h2>
     <div className="tangram-targets">{targets.map((target,i)=><button key={i} className="tangram-slot" onClick={()=>place(i)} aria-label={`目标位置${i+1}`}><svg viewBox="0 0 100 100"><polygon points={pieces[target.id].points} transform={`rotate(${target.rotation} 50 50)`} fill={slots[i]===null?'none':colors[slots[i]]} stroke={slots[i]===null?'#cbd5e1':'white'} strokeWidth="3" strokeDasharray={slots[i]===null?'5 4':undefined}/></svg></button>)}</div>
     <div className="tangram-palette">{pieces.slice(0,count).map((piece,i)=><div key={i} className={selected===i?'selected':''}><button disabled={slots.includes(i)} onClick={()=>setSelected(i)} aria-label={`选择${piece.name}`}><svg viewBox="0 0 100 100"><polygon points={piece.points} transform={`rotate(${rotations[i]} 50 50)`} fill={colors[i]}/></svg><span>{piece.name}</span></button><button disabled={slots.includes(i)} onClick={()=>turn(i)} aria-label={`旋转${piece.name}`}>↻</button></div>)}</div><p role="status">{message}</p>
   </section>;

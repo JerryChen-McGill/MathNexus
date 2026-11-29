@@ -245,9 +245,6 @@ export default function TicTacToeGame({ level, config, onComplete, onFail }: Pro
         ))}
       </div>
 
-      <div className="mt-4 text-xs text-[var(--black-6)]">
-        连成 {w} 个获胜
-      </div>
     </div>
   );
 }
