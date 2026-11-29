@@ -42,14 +42,14 @@ export const useGameStore = create<State>()(persist((set, get) => ({
     const count = levelCounts[id] ?? 0;
     const progress = state.gameProgress[id];
     const skipChallenge = skipTo !== undefined && isValidSkipChallenge(level, skipTo, count) && skipTo > progress.unlockedThrough;
-    if (state.activeSession !== session || state.settledSession === session || (!canPlayLevel(level, count, progress.highestLevel, state.userToken) && !skipChallenge)) return 0;
+    if (state.activeSession !== session || state.settledSession === session || (!canPlayLevel(level, count, progress.unlockedThrough, state.userToken) && !skipChallenge)) return 0;
     const existing = state.gameProgress[id].levels[`level-${level}`];
     const levels = { ...state.gameProgress[id].levels, [`level-${level}`]: {
       completed: true, bestScore: Math.max(existing?.bestScore ?? 0, score),
       bestTime: existing?.completed ? Math.min(existing.bestTime, time) : time,
       stars: Math.max(existing?.stars ?? 0, stars), attempts: (existing?.attempts ?? 0) + 1,
     } };
-    const gameProgress = normalizeProgress({ ...state.gameProgress, [id]: { ...progress, highestLevel: level, unlockedThrough: Math.max(progress.unlockedThrough, skipChallenge ? skipTo : 1), levels } }, levelCounts);
+    const gameProgress = normalizeProgress({ ...state.gameProgress, [id]: { ...progress, highestLevel: level, unlockedThrough: Math.max(progress.unlockedThrough, Math.min(count, level + 1)), levels } }, levelCounts);
     const badges = chapterBadges(gameProgress, levelCounts);
     if (skipChallenge) badges.push(`${id}:${Math.ceil(skipTo / 5)}`);
     const { earned, rewards } = earnRewards(state.rewards, !existing?.completed, localDate(), badges);
@@ -61,7 +61,7 @@ export const useGameStore = create<State>()(persist((set, get) => ({
     const state = get();
     const progress = state.gameProgress[id];
     const skipChallenge = skipTo !== undefined && isValidSkipChallenge(level, skipTo, levelCounts[id] ?? 0) && skipTo > progress.unlockedThrough;
-    if (state.activeSession !== session || state.settledSession === session || (!canPlayLevel(level, levelCounts[id] ?? 0, progress.highestLevel, state.userToken) && !skipChallenge)) return;
+    if (state.activeSession !== session || state.settledSession === session || (!canPlayLevel(level, levelCounts[id] ?? 0, progress.unlockedThrough, state.userToken) && !skipChallenge)) return;
     const existing = progress.levels[`level-${level}`];
     set({ settledSession: session, gameProgress: { ...state.gameProgress, [id]: { ...progress, levels: {
       ...progress.levels, [`level-${level}`]: { completed: existing?.completed ?? false, bestScore: existing?.bestScore ?? 0, bestTime: existing?.bestTime ?? 0, stars: existing?.stars ?? 0, attempts: (existing?.attempts ?? 0) + 1 },

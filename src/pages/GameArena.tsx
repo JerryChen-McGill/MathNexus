@@ -74,11 +74,11 @@ export default function GameArena() {
   const { gameId = '', level: rawLevel = '' } = useParams();
   const [searchParams] = useSearchParams();
   const [attempt, setAttempt] = useState(0);
-  const unlocked = useGameStore(s => s.gameProgress[gameId]?.highestLevel ?? 1);
+  const unlocked = useGameStore(s => s.gameProgress[gameId]?.unlockedThrough ?? 1);
   const token = useGameStore(s => s.userToken);
   const level = Number(rawLevel);
   const requestedSkipTo = Number(searchParams.get('skipTo'));
-  const skipTo = isValidSkipChallenge(level, requestedSkipTo, levelConfigs[gameId]?.length ?? 0) && requestedSkipTo > (useGameStore.getState().gameProgress[gameId]?.unlockedThrough ?? 1) ? requestedSkipTo : undefined;
+  const skipTo = isValidSkipChallenge(level, requestedSkipTo, levelConfigs[gameId]?.length ?? 0) && level > unlocked && requestedSkipTo > unlocked ? requestedSkipTo : undefined;
   if (!levelConfigs[gameId]) return <Navigate to="/games" replace/>;
   if (!canPlayLevel(level, levelConfigs[gameId].length, unlocked, token) && skipTo === undefined) return <Navigate to={`/program/${gameId}`} replace/>;
   return <GameSession key={`${gameId}:${level}:${attempt}`} gameId={gameId} level={level} skipTo={skipTo} onRestart={() => setAttempt(n => n + 1)}/>;
@@ -145,7 +145,7 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
   }, [clock, session, gameId, level, skipTo]);
   const frozen = panel !== null || result !== null;
   return <div className="game-screen">
-    {result?.won&&!showResult&&(skipTo !== undefined || level%5===0)&&createPortal(<div className="chapter-fireworks"><h2>{skipTo !== undefined ? `🎉 跳级成功！解锁${chapterNames[Math.ceil(skipTo / 5) - 1]}及之前的关卡` : `🎉 第 ${level/5} 小节通关！`}</h2>{fireworkBursts.flatMap((burst,b)=>Array.from({length:24},(_,i)=><span key={`${b}-${i}`} aria-hidden="true" style={{left:burst.x,top:burst.y,backgroundColor:['#ff477e','#ffb703','#00d4ff','#7c3aed','#3ae374','#ff7a18'][i%6],animationDelay:`${b*210+i*8}ms`,'--firework-angle':`${i*15}deg`,'--firework-distance':`${70+(i%4)*18}px`} as CSSProperties}/>))}</div>,document.body)}
+    {result?.won&&!showResult&&(skipTo !== undefined || level%5===0)&&createPortal(<div className="chapter-fireworks"><h2>{skipTo !== undefined ? `🎉 跳级成功！已开放${chapterNames[Math.ceil(skipTo / 5) - 1]}第 1 关` : `🎉 第 ${level/5} 小节通关！`}</h2>{fireworkBursts.flatMap((burst,b)=>Array.from({length:24},(_,i)=><span key={`${b}-${i}`} aria-hidden="true" style={{left:burst.x,top:burst.y,backgroundColor:['#ff477e','#ffb703','#00d4ff','#7c3aed','#3ae374','#ff7a18'][i%6],animationDelay:`${b*210+i*8}ms`,'--firework-angle':`${i*15}deg`,'--firework-distance':`${70+(i%4)*18}px`} as CSSProperties}/>))}</div>,document.body)}
     <header className="game-header"><Link className="icon-button" to={back} aria-label="返回关卡路径"><ArrowLeft size={22}/></Link><div className="game-title"><strong>{game.name}</strong><span>{skipTo !== undefined ? `跳级考核 · ${chapterNames[Math.ceil(skipTo / 5) - 1]}` : `第 ${level} 关 · ${config.name}`}</span></div><span className="game-time" aria-label="本局用时">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span><button className="icon-button" onClick={() => changePanel('rules')} aria-label="玩法"><BookOpen size={21}/></button><button className="icon-button" onClick={() => changePanel('pause')} aria-label="暂停"><Pause size={21}/></button></header>
     <div className="session-progress" aria-hidden="true"><span style={{ width: `${level / levelConfigs[gameId].length * 100}%` }}/></div>
     {showHint && <div className="first-hint"><BookOpen size={20}/><p>{quickRules[gameId]}</p><button className="icon-button" onClick={() => setShowHint(false)} aria-label="关闭玩法提示"><X size={18}/></button></div>}
@@ -165,7 +165,7 @@ export function GameSession({ gameId, level, skipTo, onRestart }: { gameId: stri
         {result?.won && <div className="celebration-sparkles" aria-hidden="true"><span>✦</span><span>★</span><span>✧</span><span>✦</span><span>★</span><span>✧</span></div>}
         <span className={`result-symbol ${result?.won ? 'celebrate' : 'retry'}`}>{result?.won ? <Trophy size={42}/> : <RotateCcw size={42}/>}</span>
         <DialogTitle>{result?.won ? skipTo !== undefined ? '跳级成功！' : level%5===0?`第 ${level/5} 小节通关！`:'又一个小小胜利！' : '换个思路，再试一次'}</DialogTitle>
-        <DialogDescription>{result?.won ? skipTo !== undefined ? `已解锁${chapterNames[Math.ceil(skipTo / 5) - 1]}及之前的关卡。没玩过的关卡仍会保留未完成状态。` : config.name : result?.reason}</DialogDescription>
+        <DialogDescription>{result?.won ? skipTo !== undefined ? `跳级考核通过，已开放${chapterNames[Math.ceil(skipTo / 5) - 1]}第 1 关。之后仍需逐关通关，已完成的关卡记录会保留。` : config.name : result?.reason}</DialogDescription>
         {result?.won && <><div className="earned-xp"><Sparkles/>+{result.xp} XP</div><p className="result-stars" aria-label={`${result.stars} 颗星`}>{Array.from({ length: 3 }, (_, i) => <span key={i} className={i < result.stars ? 'star-earned' : ''}>★</span>)}</p><p className="result-score">{result.score} 分 · 用时 {elapsed} 秒</p><p className="muted">今日完成 {Math.min(3, rewards.daily[localDate()]?.completed ?? 0)} / 3 局{rewards.daily[localDate()]?.bonusAwarded ? ' · 今日奖励已获得' : ''}</p><p className="muted">记录已保存，可在关卡路径的「我的关卡记录」中查看。</p></>}
         {result?.won && level < levelConfigs[gameId].length ? <button className="primary-button" onClick={() => navigate(`/program/${gameId}/play/${level + 1}`)}>下一关</button> : result?.won ? <Link className="primary-button" to={back}>完成旅程，回到路线</Link> : <button className="primary-button" onClick={onRestart}>再试一次</button>}
         <Link className="text-button" to={back}>回到关卡路径</Link>

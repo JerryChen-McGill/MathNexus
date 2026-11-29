@@ -10,7 +10,7 @@ import { useGameStore } from '@/store/gameStore';
 import { levelConfigs } from '@/data/games';
 function LegacyGame() {
   const { gameId = '' } = useParams();
-  const level = useGameStore(s => s.gameProgress[gameId]?.highestLevel ?? 1);
+  const level = useGameStore(s => s.gameProgress[gameId]?.unlockedThrough ?? 1);
   return <Navigate to={levelConfigs[gameId] ? `/program/${gameId}/play/${level}` : '/games'} replace/>;
 }
 export default function App() {

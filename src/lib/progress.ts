@@ -34,7 +34,20 @@ export function normalizeProgress(saved: Record<string, GameProgress> = {}, coun
     let highestLevel = 1;
     while (highestLevel < count && levels[`level-${highestLevel}`]?.completed) highestLevel++;
     const savedUnlock = Number(saved[id]?.unlockedThrough);
-    const unlockedThrough = Math.max(highestLevel, Number.isInteger(savedUnlock) ? Math.min(count, savedUnlock) : 1);
+    let unlockedThrough = Math.max(highestLevel, Number.isInteger(savedUnlock) ? Math.min(count, savedUnlock) : 1);
+    // Older saves may contain the old jump behavior, which unlocked an entire
+    // chapter after only its first level was passed. Recover the actual frontier
+    // from completed levels so those remaining stages become available one by one.
+    const skippedChapterStart = Array.from({ length: Math.ceil(count / 5) }, (_, i) => i * 5 + 1)
+      .filter(start => start >= highestLevel && start <= count && levels[`level-${start}`]?.completed)
+      .at(-1);
+    if (skippedChapterStart !== undefined) {
+      let chapterFrontier = skippedChapterStart;
+      const chapterEnd = Math.min(skippedChapterStart + 4, count);
+      while (chapterFrontier < chapterEnd && levels[`level-${chapterFrontier}`]?.completed) chapterFrontier++;
+      if (levels[`level-${chapterFrontier}`]?.completed && chapterFrontier < count) chapterFrontier++;
+      unlockedThrough = Math.max(highestLevel, Math.min(unlockedThrough, chapterFrontier));
+    }
     return [id, { highestLevel, unlockedThrough, levels }];
   }));
 }

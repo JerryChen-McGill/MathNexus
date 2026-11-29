@@ -19,7 +19,7 @@ function ProgramPath({ gameId }: { gameId: string }) {
   const badges = useGameStore(s => s.rewards.badges);
   const admin = useGameStore(s => isAdminToken(s.userToken));
   const selectProgram = useGameStore(s => s.selectProgram);
-  const current = progress.highestLevel;
+  const current = progress.unlockedThrough;
   const complete = levels.every((_, i) => progress.levels[`level-${i + 1}`]?.completed);
   const [chapter, setChapter] = useState(Math.ceil(current / 5));
   const currentNode = useRef<HTMLAnchorElement>(null);
